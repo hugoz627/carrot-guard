@@ -1,4 +1,4 @@
-import type { Species, TowerKind } from '../types'
+import type { Outfit, Species, Theme, TowerKind } from '../types'
 import { enemies, towers } from '../data/units'
 import { ink, Pen, tau } from './ink'
 
@@ -37,7 +37,51 @@ export function leaf(p: Pen, x: number, y: number, s: number, a = 0) {
     a,
   )
 }
-export function carrot(p: Pen, hp: number, t: number, hero = false, bite = 0) {
+function hat(p: Pen, kind: Outfit) {
+  if (kind === 'straw') {
+    p.path('M-28 0 Q-27 -32 0 -30 Q25 -32 28 0Z', p.gradient(-29, 30, '#fff4a4', '#e6a13c'), ink)
+    p.path('M-26 -13 Q0 -5 26 -13 L28 0 H-28Z', '#fa6246', ink, 2)
+    p.oval(0, 1, 43, 7, p.gradient(-6, 14, '#ffed86', '#ffb343'), ink)
+    for (let x = -32; x <= 32; x += 8) p.line('M' + x + ' 0 l-2 3', '#cc7c38', 1.6)
+    for (let i = 0; i < 5; i++)
+      p.group(22, -10, 1, () => p.oval(0, -5, 3.6, 4.6, 'white', ink, 1.3), (i * tau) / 5)
+    p.oval(22, -10, 4, 4, '#ffcd37', ink, 1.2)
+  } else if (kind === 'wool') {
+    p.path('M-29 0 Q-27 -34 -4 -33 Q23 -34 30 0Z', p.gradient(-30, 31, '#94f7ff', '#3487e6'), ink)
+    p.line('M-23 -18 L-16 -13 L-9 -19 L-1 -13 L6 -19 L14 -13 L21 -18', 'white', 3)
+    p.rect(-33, -9, 66, 15, 7, '#fffaf2', ink, 2.6)
+    p.oval(-6, -33, 10, 9, 'white', ink, 2.5)
+    for (let i = -24; i <= 24; i += 8) p.line('M' + i + ' -5 v7', '#abdff8', 2)
+  } else if (kind === 'captain') {
+    p.path(
+      'M-28 0 Q-47 -26 -29 -22 Q-18 -20 -11 -30 Q0 -42 13 -29 Q21 -20 30 -23 Q46 -24 28 0Z',
+      p.gradient(-34, 34, '#617ace', '#27375d'),
+      ink,
+    )
+    p.path('M-30 -4 Q0 -12 30 -4 Q21 10 0 6 Q-22 9 -30 -4Z', '#243554', ink, 2)
+    p.line('M-28 -5 Q0 -11 28 -5', '#ffc842', 3)
+    p.oval(0, -25, 3, 3, '#28375c', '#fff0a5', 2)
+    p.line('M0 -22 V-12 M-5 -19 H5 M-9 -17 Q0 -6 9 -17', '#fff0a5', 2.6)
+  } else if (kind === 'crown') {
+    p.path(
+      'M-27 0 L-32 -26 L-15 -16 L0 -37 L15 -16 L32 -26 L27 0Z',
+      p.gradient(-30, 32, '#fff888', '#ffa01c'),
+      ink,
+    )
+    p.rect(-28, -6, 56, 11, 5, '#ffc531', ink, 2)
+    p.star(0, -13, 11, '#c286ff', ink, 2, 4)
+    p.star(0, -14, 5, 'white', undefined, 1, 4)
+    for (const k of [-1, 1]) p.oval(k * 31, -27, 4, 4, '#97fcff', ink, 2)
+  }
+}
+export function bubble(p: Pen, night = false) {
+  const rim = p.gradient(-40, 80, '#fffac7', '#74ffff', '#eb83ff', '#ffeba4')
+  p.oval(0, 0, 39, 39, night ? '#e780ff24' : '#5cf6ff21', '#444177', 6)
+  p.oval(0, 0, 39, 39, 'transparent', rim, 4.5)
+  p.line('M-30 -12 Q-26 -24 -15 -27 M19 27 L24 23', 'white', 4)
+  p.star(29, -22, 9, 'white', night ? '#d281ff' : '#42ccff', 2, 4)
+}
+export function carrot(p: Pen, hp: number, t: number, hero = false, bite = 0, outfit: Outfit = 'scarf') {
   const mood = hp > 6 ? 0 : hp > 3 ? 1 : 2
   const wiggle = Math.sin(t * 3) * 0.045
   p.group(
@@ -71,6 +115,7 @@ export function carrot(p: Pen, hp: number, t: number, hero = false, bite = 0) {
       p.star(14, 20, 6, '#ffe15f', '#98432c', 1.2)
       p.oval(-28, 12, 5.8, 9, '#ffa43d', ink, 2.3, -0.54)
       p.oval(31, hero ? -4 + wiggle * 42 : 10, 6.2, 10, '#ffab3c', ink, 2.3, 0.52)
+      if (outfit !== 'scarf') p.group(0, -26, 1, () => hat(p, outfit), -0.1 + wiggle)
       if (mood > 0) {
         p.group(
           -19,
@@ -99,7 +144,76 @@ export function carrot(p: Pen, hp: number, t: number, hero = false, bite = 0) {
     wiggle + bite * Math.sin(t * 45) * 0.25,
   )
 }
-export function monster(p: Pen, kind: Species, t: number, snow = false, flash = false) {
+export function monster(p: Pen, kind: Species, t: number, theme: Theme = 'garden', flash = false) {
+  const snow = theme === 'frost'
+  if (kind === 'starfish') {
+    p.star(0, 0, 34, p.gradient(-30, 60, '#ffc87f', flash ? 'white' : '#fa6651'), ink, 3, 5, 0.58)
+    face(p, 0, 0, 0.7, 1)
+    return
+  }
+  if (kind === 'ghost') {
+    p.path(
+      'M-27 19 Q-31 -30 0 -31 Q26 -33 27 4 L31 22 Q23 28 14 18 Q2 33 -9 20 Q-24 31 -27 19Z',
+      p.gradient(-28, 52, '#fffaff', flash ? 'white' : '#bba6ff'),
+      ink,
+    )
+    p.star(0, -19, 7, '#fff798', '#8655a8', 1.6, 4)
+    face(p, 0, 0, 0.95)
+    return
+  }
+  if (kind === 'boss' && theme === 'cosmos') {
+    for (const k of [-1, 1])
+      p.group(
+        k * 26,
+        9 + Math.sin(t * 6) * 4,
+        1,
+        () => {
+          p.rect(-9, -10, 18, 22, 6, '#68549e', ink)
+          p.line('M-6 0 L0 5 L6 0', '#75ffff', 3)
+        },
+        k * 0.3,
+      )
+    p.path(
+      'M-24 19 L-28 -12 L-17 -28 L15 -30 L28 -12 L23 20 L0 29Z',
+      p.gradient(-30, 58, '#c3a6ff', flash ? 'white' : '#5d408e', '#372954'),
+      ink,
+    )
+    p.path('M-19 3 L-13 -5 L14 -5 L20 3 L13 15 H-12Z', '#39264f', ink, 2)
+    p.line('M-12 0 L-6 4 M6 4 L12 0', '#81ffff', 4)
+    p.star(0, -20, 17, '#6fe6ff', ink, 2, 4)
+    p.star(0, -20, 10, 'white', undefined, 1, 4)
+    p.line('M-16 -14 L-24 -26 M16 -14 L24 -26', '#ffa0ff', 3)
+    return
+  }
+  if (kind === 'boss' && theme === 'bay') {
+    for (let i = -2; i <= 2; i++)
+      p.group(
+        i * 13,
+        14 + Math.sin(i + t * 6) * 4,
+        1,
+        () => {
+          p.oval(0, 0, 7, 15, '#f8776c', ink, 2.6)
+          p.oval(1, 6, 3, 5, '#ffdba1')
+        },
+        i * -0.36,
+      )
+    p.oval(0, -4, 28, 25, p.gradient(-26, 48, '#ffb686', flash ? 'white' : '#fa665e'), ink)
+    face(p, 0, 1, 1, 1)
+    p.line('M-26 -8 L-9 1 L17 -15', ink, 3)
+    p.oval(-11, 0, 8, 7, '#392a40', ink, 2)
+    p.oval(0, 12, 6, 5, '#7a3e40', '#ffcf98', 3)
+    p.group(0, -18, 0.84, () => hat(p, 'captain'), -0.18)
+    return
+  }
+  if (kind === 'healer')
+    for (let i = 0; i < 8; i++)
+      p.group(0, 0, 1, () => p.oval(0, -24, 12, 13, '#ffabc5', ink, 2.5), (i * tau) / 8 + t * 0.7)
+  if (kind === 'treasure') {
+    p.path('M-14 -11 L-23 -34 L-10 -31 L0 -40 L9 -32 L19 -35 L10 -14Z', '#ffc133', ink)
+    p.rect(-17, -25, 31, 8, 4, '#ed6942', ink, 2)
+    p.line('M-28 1 H-39 M-28 11 H-45 M-24 20 H-33', '#ff9141', 4)
+  }
+
   const color = flash ? '#fffeef' : kind === 'boss' && snow ? '#67bded' : enemies[kind].color
   const boss = kind === 'boss',
     tank = kind === 'tank',
@@ -145,6 +259,12 @@ export function monster(p: Pen, kind: Species, t: number, snow = false, flash = 
     for (const k of [-1, 1]) p.oval(18 * k, -12, 2.7, 2.7, '#fff7cb')
   }
   face(p, 0, 5, 1, boss || elite ? 1 : 0)
+  if (kind === 'healer') {
+    p.line('M0 -21 V-7 M-7 -14 H7', '#2a8047', 9)
+    p.line('M0 -21 V-7 M-7 -14 H7', 'white', 5)
+  }
+  if (kind === 'shield') p.star(0, -12, 10, '#fff68b', '#347fb4', 2, 4)
+  if (kind === 'treasure') p.star(0, -11, 10, '#fff47f', '#c37924', 2)
   if (boss) {
     p.path(
       'M-18 -18 L-23 -39 L-9 -31 L0 -48 L10 -31 L23 -39 L17 -18Z',
@@ -155,6 +275,15 @@ export function monster(p: Pen, kind: Species, t: number, snow = false, flash = 
   }
   if (snow && !tank && !elite && !boss)
     p.path('M-19 18 Q1 26 19 18 L17 25 Q0 32 -17 25Z', '#5cc3ff', ink, 2)
+}
+export function anchor(p: Pen) {
+  p.oval(0, -26, 8, 8, '#74d9f1', ink)
+  p.path(
+    'M-5 -18 H5 V-12 H15 V-5 H5 V13 Q15 10 20 1 L14 -1 L29 -9 L30 9 L26 6 Q20 21 0 26 Q-20 21 -26 6 L-30 9 L-29 -9 L-14 -1 L-20 1 Q-15 10 -5 13 V-5 H-15 V-12 H-5Z',
+    p.gradient(-18, 44, 'white', '#84e2ff', '#4373bf'),
+    ink,
+  )
+  p.line('M0 -4 V12', 'white', 2)
 }
 export function tower(p: Pen, kind: TowerKind, level = 1, angle = -Math.PI / 2, t = 0) {
   const color = towers[kind].color
@@ -206,6 +335,47 @@ export function tower(p: Pen, kind: TowerKind, level = 1, angle = -Math.PI / 2, 
           angle + Math.PI / 2,
         )
         if (kind !== 'rocket') face(p, 0, 6, 0.72)
+      } else if (kind === 'lightning') {
+        for (const k of [-1, 1]) p.oval(k * 22, 4, 8, 14, '#82ecff', ink, 2)
+        p.oval(0, -3, 25, 26, p.gradient(-29, 54, '#acf4ff', color, '#623baf'), ink)
+        p.path('M-1 -34 L-20 0 H-4 L-9 24 L21 -11 H4 L13 -34Z', '#ffed55', ink, 2.5)
+        p.line('M-10 -6 L1 -25', '#fffcbb', 3)
+        p.star(26, -20, 7, '#fcffb7', ink, 1.5, 4)
+      } else if (kind === 'poison') {
+        p.rect(-17, -6, 34, 31, 12, '#ffe8ba', ink)
+        face(p, 0, 10, 0.61)
+        p.path(
+          'M-33 0 Q-21 -36 -4 -34 Q21 -36 33 -2 Q30 7 0 3 Q-31 9 -33 0Z',
+          p.gradient(-36, 42, '#f7b6ff', color, '#6736ac'),
+          ink,
+        )
+        for (const [x, y, r] of [
+          [-13, -15, 7],
+          [9, -20, 5],
+          [18, -9, 4],
+        ])
+          p.oval(x, y, r, r, '#cbff73')
+        p.oval(26, -24 + Math.sin(t * 4) * 3, 5, 5, '#ccfb59', ink, 2)
+      } else if (kind === 'anchor') {
+        p.oval(0, 0, 29, 27, p.gradient(-27, 54, '#6ea3cd', '#243860'), ink)
+        p.group(0, 0, 0.94, () => anchor(p), Math.sin(t * 3) * 0.16)
+      } else if (kind === 'magnet') {
+        p.group(
+          0,
+          0,
+          1,
+          () => {
+            p.path(
+              'M-29 -22 H-12 V-1 C-12 14 12 14 12 -1 V-22 H29 V0 C29 36 -29 36 -29 0Z',
+              p.gradient(-22, 52, '#ff9690', color, '#b92253'),
+              ink,
+            )
+            for (const k of [-1, 1]) p.rect(k * 20 - 10, -28, 20, 13, 3, '#c9efff', ink)
+            p.oval(0, -9, 10, 11, '#ffce28', ink, 2)
+            p.star(0, -9, 7, '#fff697')
+          },
+          angle + Math.PI / 2,
+        )
       } else if (kind === 'sunflower') {
         for (let i = 0; i < 9; i++)
           p.group(

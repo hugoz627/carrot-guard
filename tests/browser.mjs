@@ -73,6 +73,14 @@ try {
       const issues = await page.evaluate(() => {
         const bad = []
         if (document.documentElement.scrollWidth > innerWidth) bad.push('overflow')
+        const board = document.querySelector('#battle')?.getBoundingClientRect()
+        if (board) {
+          for (const el of document.querySelectorAll('.hud button,.notices')) {
+            const r = el.getBoundingClientRect()
+            if (r.top < board.bottom - 0.5 && r.bottom > board.top + 0.5)
+              bad.push(el.outerHTML.slice(0, 125))
+          }
+        }
         for (const el of document.querySelectorAll('button,#battle,#rotate,#hint,.book,.result')) {
           const box = el.getBoundingClientRect()
           if (!box.width) continue
@@ -87,6 +95,7 @@ try {
         }
         return bad
       })
+
       assert.deepEqual(issues, [], name)
       await page.screenshot({ path: dir + '/' + name + '.png', animations: 'disabled' })
       shots.push(name)
@@ -103,7 +112,37 @@ try {
       await step()
     }
     await page.goto(url)
+    // 旧存档特意缺少装扮和 1-4，用于检查旧版进度迁移。
+    await page.evaluate(() =>
+      localStorage.setItem(
+        'carrot-guard.v1',
+        JSON.stringify({
+          music: false,
+          sfx: false,
+          trial: false,
+          medals: {
+            '1-3': { gold: true, clear: false },
+            '2-1': { gold: true, clear: true },
+            '2-2': { gold: true, clear: true },
+          },
+        }),
+      ),
+    )
+    await page.reload()
     await step()
+    assert.equal(await page.locator('.muted').count(), 2)
+    assert.match(await text('.dress'), /3\/16/)
+    await click('dress')
+    assert.ok(await button('wear-crown').isDisabled())
+    if (!touch) await shot('wardrobe')
+    await click('wear-straw')
+    await step()
+    assert.equal(
+      await page.evaluate(() => JSON.parse(localStorage.getItem('carrot-guard.v1')).outfit),
+      'straw',
+    )
+    await click('music')
+    await click('sfx')
     if (!touch) {
       await shot('home')
       await click('music')
@@ -111,25 +150,97 @@ try {
       assert.equal(await page.locator('.muted').count(), 2)
       await click('music')
       await click('sfx')
-      await click('guide')
-      assert.equal(await page.locator('.entry').count(), 7)
-      await shot('guide')
-      await click('enemies')
-      assert.equal(await page.locator('.entry').count(), 6)
-      await click('close')
     }
+    await click('guide')
+    assert.equal(await page.locator('.entry').count(), 11)
+    if (!touch) await shot('guide')
+    await click('enemies')
+    assert.equal(await page.locator('.entry').count(), 15)
+    if (!touch) await shot('monsters')
+    if (width === 390) {
+      await shot('mobile-guide')
+      await page.locator('.entry').last().scrollIntoViewIfNeeded()
+      await shot('mobile-guide-boss')
+    }
+    await click('terrain')
+    assert.equal(await page.locator('.entry').count(), 5)
+    if (!touch) await shot('terrain')
+    await click('close')
     await click('levels')
     assert.equal(await button('level-1').isDisabled(), true)
     if (!touch) await shot('levels')
+    await click('frost')
+    assert.match(await button('level-4').textContent(), /金萝卜/)
+    await click('trial')
+    await click('dress')
+    await click('wear-captain')
+    for (const [i, k] of ['garden', 'frost', 'bay', 'cosmos'].entries()) {
+      await click(k)
+      assert.equal(await page.locator('[data-map]').count(), 4)
+      assert.ok(await button('level-' + (i * 4 + 3)).isEnabled())
+      if (!touch) await shot('levels-' + k)
+      if (width === 390 && k === 'cosmos') await shot('mobile-levels')
+    }
+    await click('bay')
+    await click('level-8')
+    await click('pause')
+    await cell(4, 3)
+    assert.deepEqual(
+      await page.locator('#menu button').evaluateAll((nodes) => nodes.map((el) => el.dataset.do)),
+      ['build-bottle', 'build-sunflower', 'build-anchor', 'build-slime', 'build-magnet', 'build-rocket'],
+    )
+    if (touch) await shot(width === 844 ? 'mobile-landscape' : 'mobile-portrait')
+    await click('build-anchor')
+    await step()
+    assert.equal(await money(), 335)
+    await cell(4, 2)
+    await click('pause')
+    await step()
+    await click('start')
+    await step(7)
+    await click('guard')
+    await step()
+    assert.ok(await button('guard').isDisabled())
+    await click('freeze')
+    await step()
+    assert.ok(await button('freeze').isDisabled())
+    if (!touch) await shot('bay')
+    await step(24)
+    await cell(4, 2)
+    assert.match(await button('sell').textContent(), /132/)
+    await click('back')
+    await click('cosmos')
+    await click('dress')
+    await click('wear-crown')
+    await click('level-13')
+    await click('start')
+    await step(8)
+    if (!touch) {
+      await shot('portal')
+      await step(92)
+      // 第一个泡泡怪速度 1.05，十秒已穿过星门到达另一侧。
+      const arrived = await page.locator('#battle').evaluate((c) => {
+        const data = c
+          .getContext('2d')
+          .getImageData((7 * c.width) / 12, (3 * c.height) / 7, c.width / 12, (2 * c.height) / 7).data
+        return data.filter((v, i) => i % 4 === 3 && v === 255).length
+      })
+      assert.ok(arrived > 600)
+    }
+    await build(3, 2, 'poison')
+    await click('back')
+    await click('garden')
+    await click('trial')
+    await click('dress')
+    await click('wear-straw')
     await click('level-0')
     await step()
     if (touch) {
       await click('pause')
       await cell(4, 2)
-      if (width === 844) await shot('mobile-landscape')
-      else {
+      if (width === 390) {
         assert.ok(await page.locator('#rotate').isVisible())
-        await shot('mobile-portrait')
+        await shot('mobile-garden')
       }
       await click('build-sunflower')
       await step()
@@ -154,7 +265,7 @@ try {
         .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON()))
       assert.equal(boxes.length, 7)
       for (const [i, r] of boxes.entries()) {
-        assert.ok(r.left >= 0 && r.top >= 100 && r.bottom <= height && r.right <= width)
+        assert.ok(r.left >= 0 && r.top >= 93 && r.bottom <= height && r.right <= width)
         for (const a of boxes.slice(i + 1))
           assert.ok(a.bottom <= r.top || a.top >= r.bottom || a.left >= r.right || a.right <= r.left)
       }
@@ -218,7 +329,7 @@ try {
     assert.equal(await button('level-1').isDisabled(), false)
     await click('trial')
     await click('frost')
-    await click('level-4')
+    await click('level-5')
     await click('pause')
     await build(6, 2, 'sunflower')
     await upgrade(6, 2)
@@ -247,6 +358,60 @@ try {
     await shot('frost')
     await click('back')
     await click('garden')
+    await click('level-3')
+    await click('start')
+    await step(31)
+    await shot('maze')
+    await build(3, 3, 'lightning')
+    await shot('lightning')
+    await click('back')
+    await click('frost')
+    await click('level-7')
+    await click('start')
+    await step(34)
+    await shot('aurora')
+    await click('restart')
+    const deploy = async (orders) => {
+      await click('speed')
+      for (const [x, y, k, costs] of orders) {
+        if (k) await invest(costs[0], () => build(x, y, k))
+        for (const cost of costs.slice(1)) await invest(cost, () => upgrade(x, y))
+      }
+    }
+    const waitForBoss = async (name) => {
+      for (let n = 0; n < 260 && !(await text('#boss')); n++) await step(4)
+      assert.match(await text('#boss'), name)
+    }
+    await deploy([
+      [4, 3, 'lightning', [165, 185, 235]],
+      [7, 4, 'rocket', [200, 240, 310]],
+      [3, 2, null, [0, 180, 220]],
+      [6, 3, 'poison', [130, 160, 215]],
+      [4, 2, 'snowflake', [125, 155, 190]],
+      [9, 3, 'rocket', [200, 240, 310]],
+    ])
+    await waitForBoss(/霜原巨兽/)
+    await step(20)
+    await shot('frost-boss')
+    await click('back')
+    await click('bay')
+    await click('dress')
+    await click('wear-captain')
+    await click('level-11')
+    await deploy([
+      [4, 2, 'anchor', [175, 210, 265]],
+      [6, 4, 'lightning', [165, 185, 235]],
+      [8, 3, 'rocket', [200, 240, 310]],
+      [4, 4, 'poison', [130, 160, 215]],
+      [6, 3, 'snowflake', [125, 155, 190]],
+      [9, 3, 'rocket', [200, 240, 310]],
+      [3, 2, 'magnet', [115, 145, 195]],
+    ])
+    await waitForBoss(/章鱼船长/)
+    await step(27)
+    await shot('captain')
+    await click('back')
+    await click('garden')
     await click('level-2')
     await click('speed')
     await build(3, 2, 'sunflower')
@@ -267,8 +432,50 @@ try {
     assert.ok(await page.locator('#boss b').isVisible())
     await step(10)
     await shot('boss')
+    for (let i = 0; i < 15 && !/重踏/.test(await text('#banner')); i++) await step()
+    assert.match(await text('#banner'), /重踏/)
+    for (let i = 0; i < 10 && /重踏/.test(await text('#banner')); i++) await step()
+    await step(2)
+    assert.match(await text('#banner'), /摇醒/)
+    await shot('stun')
+    await cell(3, 2)
+    assert.equal(await button('sell').count(), 0)
+    await cell(3, 2)
+    assert.ok(await button('sell').isVisible())
+    await cell(3, 2)
     for (let n = 0; n < 60 && !(await page.locator('.result').count()); n++) await step(8)
     assert.match(await text('.result'), /守卫成功/)
+    await click('back')
+    await click('cosmos')
+    await click('dress')
+    await click('wear-crown')
+    await click('level-14')
+    await click('start')
+    await step(25)
+    await shot('crossing')
+    await click('back')
+    await click('level-15')
+    await deploy([
+      [3, 2, 'anchor', [175, 210, 265]],
+      [8, 2, 'lightning', [165, 185, 235]],
+      [9, 4, 'rocket', [200, 240, 310]],
+      [6, 3, 'poison', [130, 160, 215]],
+      [8, 4, 'snowflake', [125, 155, 190]],
+      [3, 3, 'rocket', [200, 240, 310]],
+      [5, 5, 'rocket', [200, 240, 310]],
+      [9, 2, 'rocket', [200, 240]],
+    ])
+    await waitForBoss(/暗影魔像/)
+    for (let n = 0; n < 72 && !/星盾/.test(await text('#banner')); n++) await step()
+    assert.match(await text('#banner'), /星盾/)
+    await shot('golem-warning')
+    await step(10)
+    await shot('golem')
+    for (let i = 0; i < 100 && !(await page.locator('.result').count()); i++) await step(6)
+    assert.match(await text('.result'), /守卫成功/)
+    assert.match(await text('.result'), /金萝卜/)
+    assert.match(await text('.result'), /道具全清/)
+    await shot('final')
     await page.reload()
     await step()
     await click('levels')

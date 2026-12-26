@@ -1,16 +1,20 @@
 import type { Battle } from '../engine/battle'
-import { center, key } from '../engine/path'
-import type { GameEvent, Point, Prop } from '../types'
+import { center, dist, key } from '../engine/path'
+import type { GameEvent, Outfit, Point, Prop, Theme } from '../types'
 import { towers } from '../data/units'
 import { ink, Pen, random, tau } from './ink'
-import { carrot, leaf, monster, tower } from './characters'
+import { anchor, bubble, carrot, leaf, monster, tower } from './characters'
+import { landmark, souvenir } from './landmarks'
 import { flower } from './landscape'
 
-function entrance(p: Pen, snow: boolean) {
+function entrance(p: Pen, theme: Theme) {
+  const snow = theme === 'frost',
+    night = theme === 'cosmos',
+    bay = theme === 'bay'
   p.shadow(32, 44)
   p.path(
     'M-45 29 L-42 -12 L-29 -35 L-5 -42 L25 -38 L43 -16 L46 29Z',
-    snow ? '#78a5cd' : '#ac744d',
+    night ? '#9774d2' : bay ? '#c8894d' : snow ? '#78a5cd' : '#ac744d',
     ink,
     4,
   )
@@ -18,20 +22,38 @@ function entrance(p: Pen, snow: boolean) {
   for (const k of [-1, 1]) p.oval(k * 9, 8, 4, 6, '#ffd660')
   p.path(
     'M-46 -9 Q-48 -41 -25 -40 Q-10 -56 13 -43 Q39 -44 44 -10 Q36 -2 25 -16 Q12 -9 -4 -22 Q-21 -14 -30 -16 Q-40 -4 -46 -9',
-    snow ? 'white' : '#91d745',
+    night ? '#8ab9ff' : bay ? '#40c394' : snow ? 'white' : '#91d745',
     ink,
   )
+  if (night) p.star(0, -32, 12, '#ffed8b', ink, 2, 4)
+  if (bay) p.star(0, -32, 14, '#ff805f', ink, 2)
   p.rect(-44, 25, 88, 10, 4, '#ca8657', ink)
 }
 export function terrain(p: Pen, b: Battle) {
   const snow = b.level.theme === 'frost',
+    night = b.level.theme === 'cosmos',
+    bay = b.level.theme === 'bay',
     rnd = random(46)
-  p.rect(0, 0, 1200, 700, 0, snow ? '#94c5e7' : '#8ac451')
+  p.rect(0, 0, 1200, 700, 0, night ? '#3e2e65' : bay ? '#dfa452' : snow ? '#94c5e7' : '#8ac451')
   for (let y = 0; y < 7; y++)
     for (let x = 0; x < 12; x++) {
       const isDark = (x + y) % 2 === 0
       p.group(50 + x * 100, 50 + y * 100, 1, () => {
-        const color = snow ? (isDark ? '#d5f3ff' : '#c4eaff') : isDark ? '#b5e667' : '#a7df62'
+        const color = night
+          ? isDark
+            ? '#594484'
+            : '#654e92'
+          : bay
+            ? isDark
+              ? '#ffe8a4'
+              : '#ffdc87'
+            : snow
+              ? isDark
+                ? '#d5f3ff'
+                : '#c4eaff'
+              : isDark
+                ? '#b5e667'
+                : '#a7df62'
         p.rect(-49.4, -49.4, 99, 99, 11, color)
         p.line('M-45 -34 Q-45 -45 -32 -45 H15', '#ffffff47', 3)
         if (rnd() > 0.55) p.oval(-17, 28, 17, 5, '#47895c10')
@@ -41,7 +63,9 @@ export function terrain(p: Pen, b: Battle) {
           p.oval(a, d, 1 + rnd() * 4, 1 + rnd() * 2, i % 2 ? '#ffffff5f' : '#417b751e')
         }
         if (!b.road.has(key(x, y))) {
-          if (rnd() > 0.58) flower(p, 22, 22, 0.56, snow ? '#ffffff' : '#fffad7')
+          if (night) p.star(18, 20, 5 + rnd() * 6, '#ffeac7a1', undefined, 1, 4, 0.32)
+          else if (bay) p.line('M-32 16 q12 -6 21 0 M-18 23 h11', '#efa95487', 4)
+          else if (rnd() > 0.58) flower(p, 22, 22, 0.56, snow ? '#ffffff' : '#fffad7')
           else
             p.group(
               -20,
@@ -54,13 +78,18 @@ export function terrain(p: Pen, b: Battle) {
       })
     }
   const paths = b.paths.map((route) =>
-    route.map((c, i) => (i ? 'L' : 'M') + (50 + 100 * c.x) + ' ' + (50 + 100 * c.y)).join(' '),
+    route
+      .map(
+        (c, i) =>
+          (i && dist(route[i - 1], c) <= 1 ? 'L' : 'M') + (50 + 100 * c.x) + ' ' + (50 + 100 * c.y),
+      )
+      .join(' '),
   )
   for (const [w, color, dy] of [
-    [99, snow ? '#6ba6c5' : '#679a40', 3],
-    [95, snow ? '#4886b0' : '#b98643', 1],
-    [90, snow ? '#ebffff' : '#ffefad', -2],
-    [82, snow ? '#76b4d8' : '#e3ab60', 0],
+    [99, night ? '#362055' : bay ? '#9b6539' : snow ? '#6ba6c5' : '#679a40', 3],
+    [95, night ? '#62cee9' : bay ? '#904a29' : snow ? '#4886b0' : '#b98643', 1],
+    [90, night ? '#fff5ff' : bay ? '#fff3b0' : snow ? '#ebffff' : '#ffefad', -2],
+    [82, night ? '#807aca' : bay ? '#b47645' : snow ? '#76b4d8' : '#e3ab60', 0],
   ] as const) {
     p.group(0, dy, 1, () => paths.forEach((path) => p.line(path, color, w)))
   }
@@ -68,6 +97,40 @@ export function terrain(p: Pen, b: Battle) {
     const x = idx % 12,
       y = Math.floor(idx / 12)
     p.group(50 + x * 100, 50 + y * 100, 1, () => {
+      if (night) {
+        p.rect(-40, -40, 80, 80, 16, p.gradient(-40, 80, '#f0edff', '#c1c7ff'), '#aaa4fc', 3)
+        p.line('M-34 5 V-20 Q-34 -34 -21 -34 H17', '#fff', 4)
+        p.star(0, 0, 16, '#fffcf6', '#a2b8f2', 2, 4, 0.38)
+        return
+      }
+      if (bay) {
+        for (const k of [-1, 1]) {
+          p.rect(
+            -40,
+            k * 20 - 18,
+            80,
+            36,
+            7,
+            p.gradient(k * 20 - 18, 36, '#ffd89a', '#efab66'),
+            '#935633',
+            2,
+          )
+          p.line('M-17 ' + k * 20 + ' q12 -4 29 0', '#cf864a', 3)
+          for (const x of [-31, 31]) p.oval(x, k * 20, 3, 3, '#b56e43')
+        }
+        if (idx % 3 === 0)
+          p.group(
+            27,
+            24,
+            0.88,
+            () => {
+              p.path('M-5 11 Q-27 -8 -10 -10 Q0 -20 9 -10 Q26 -8 5 11Z', '#fff6d2', '#ae6746', 2)
+              p.line('M-4 -7 L-1 5 M5 -7 L1 5', '#eda184', 2)
+            },
+            0.56,
+          )
+        return
+      }
       for (const k of [-1, 1]) {
         p.rect(-39, k * 20 - 18, 78, 37, 10, snow ? '#8bc3df' : '#c88b49')
         p.rect(-39, k * 20 - 20, 78, 36, 9, snow ? '#e4faff' : '#ffdc8b')
@@ -79,10 +142,45 @@ export function terrain(p: Pen, b: Battle) {
       if (rnd() > 0.48) p.oval(36, 36, 4, 3, snow ? '#f3ffff' : '#ffe6aa')
     })
   }
+  for (const [idx, tile] of b.tiles) {
+    let angle = 0
+    if (tile === 'ice') {
+      for (const route of b.paths) {
+        const i = route.findIndex((c) => key(c.x, c.y) === idx)
+        if (i < 0 || !route[i + 1]) continue
+        const next = route[i + 1]
+        angle = Math.atan2(next.y - route[i].y, next.x - route[i].x) + Math.PI / 2
+        break
+      }
+    }
+    p.group(50 + (idx % 12) * 100, 50 + Math.floor(idx / 12) * 100, 1, () => landmark(p, tile), angle)
+  }
+  b.level.portals?.forEach(([[x, y], [u, v]], index) => {
+    const len = Math.hypot(u - x, v - y) * 100
+    p.group(
+      50 + x * 100,
+      50 + y * 100,
+      1,
+      () => {
+        const color = index ? '#a0ffef' : '#ffde71'
+        const line = 'M48 0 H' + (len - 48)
+        p.line(line, '#40316c', 7)
+        p.line(line, color, 2.8)
+        for (let i = 66; i < len - 55; i += 45)
+          p.group(i, 0, 1, () => {
+            p.line('M-7 -10 L4 0 L-7 10', '#493268', 11)
+            p.line('M-7 -10 L4 0 L-7 10', color, 6)
+          })
+      },
+      Math.atan2(v - y, u - x),
+    )
+    p.group(50 + x * 100, 50 + y * 100, 1, () => landmark(p, 'portal'))
+    p.group(50 + u * 100, 50 + v * 100, 1, () => landmark(p, 'portal', true))
+  })
   b.paths.forEach((route) => {
     const a = route[0],
       d = route[1]
-    p.group(50 + 100 * a.x, 50 + 100 * a.y, 1, () => entrance(p, snow))
+    p.group(50 + 100 * a.x, 50 + 100 * a.y, 1, () => entrance(p, b.level.theme))
     p.group(
       50 + 100 * d.x,
       50 + 100 * d.y,
@@ -202,7 +300,9 @@ function obstacle(p: Pen, o: Prop, snow: boolean) {
     p.rect(-24, 0, 49, 10, 5, '#fb7455', ink, 2)
     for (const x of [-10, 10]) p.oval(x, -15, 3, 4, ink)
     p.path('M-2 -11 L18 -6 L-2 -4Z', '#ff9632', ink, 1)
-  } else {
+  } else if (kind === 'mystery') landmark(p, kind)
+  else if (kind !== 'chest') souvenir(p, kind)
+  else {
     p.rect(-36, -27, 72, 58, 12, '#be663b', ink, 4)
     p.rect(-35, -30, 70, 30, 10, '#f49042', ink)
     for (const x of [-29, 19]) p.rect(x, -28, 10, 56, 3, '#ffd450', ink, 2)
@@ -219,12 +319,14 @@ function bar(p: Pen, y: number, fraction: number, w = 66) {
 }
 export type Marker = { x: number; y: number; range: number }
 export class Field {
+  constructor(public outfit: Outfit = 'scarf') {}
   events: (GameEvent & { age: number })[] = []
   bounce = 0
   bite = 0
   boss = 0
   event(e: GameEvent) {
     if (e.cue === 'boss') this.boss = 2.6
+    if (e.cue === 'warning') this.boss = 0
     if (e.cue === 'bite') this.bite = 0.48
     this.events.push({ ...e, age: 0 })
   }
@@ -244,34 +346,60 @@ export class Field {
         p.group(0, 0, 1 - o.flash * 0.48, () => obstacle(p, o, snow))
         if (o.hp < o.maxHp || o === focus) bar(p, o.h === 2 ? 72 : 33, o.hp / o.maxHp, o.w * 63)
       })
-    for (const v of b.towers) at(v, () => tower(p, v.kind, v.level, v.angle, t))
+    for (const v of b.towers)
+      at(v, () => {
+        tower(p, v.kind, v.level, v.angle, t)
+        if (v.stun) {
+          p.oval(0, 0, 42, 40, '#49315f66', '#fff093', 4)
+          for (let i = 0; i < 3; i++)
+            p.group(0, 0, 1, () => p.star(0, -34, 14, '#ffdf46', ink, 2), (i * tau) / 3 + t * 4)
+          p.label('点醒', 0, 0, 23, 'white', ink)
+        }
+        if (v.chill) p.star(25, -23, 19, '#59dbfb', ink, 2, 6)
+      })
     const jump = this.bounce > 0 ? Math.sin((this.bounce / 0.49) * Math.PI) * 24 : 0
     at(b.end, () => {
       p.shadow(39)
-      p.group(0, 4 - jump, 0.82, () => carrot(p, b.hp, t, false, this.bite * 2))
+      p.group(0, 4 - jump, 0.82, () => carrot(p, b.hp, t, false, this.bite * 2, this.outfit))
+      if (b.protected) p.group(0, 0, 1.16, () => bubble(p))
     })
     this.bounce = Math.max(0, this.bounce - dt)
     this.bite = Math.max(0, this.bite - dt)
     this.boss = Math.max(0, this.boss - dt)
+    // 把飞行物和金币画在首领后面，避免遮住面部、预警和护盾。
+    const effects = () => {
+      for (const e of this.events) {
+        e.age += dt
+        at(e, () => this.effect(p, e))
+      }
+    }
     // 首领始终在前景，避免冲刺的小怪挡住王冠与血条。
     const visible = b.enemies
       .filter((m) => m.hp > 0)
       .sort((a, b) => Number(a.species === 'boss') - Number(b.species === 'boss'))
-    for (const m of visible)
+    for (const m of visible) {
+      if (m.species === 'boss') effects()
       at(
         m,
         () => {
           const boss = m.species === 'boss'
+          if (m.hidden) p.c.globalAlpha = 0.46
+          if (boss && m.ability <= 1.4) {
+            p.oval(0, 0, 46, 46, '#ff454733', '#ffe77c', 6 + 3 * Math.sin(t * 22))
+          }
           p.shadow(27)
           p.group(
             0,
             Math.sin(t * 12 + m.id) * 3,
             1,
-            () => monster(p, m.species, t, snow, m.flash > 0.04),
+            () => monster(p, m.species, t, b.level.theme, m.flash > 0.04),
             Math.sin(t * 9 + m.id) * 0.08,
           )
-          if (m.slow > 0) p.oval(0, 8, 34, 27, '#56defe39', '#4eb8dd', 3)
-          if (m.freeze > 0) p.star(0, 0, 37, '#85e5ff85', 'white', 2, 6)
+          if (m.shield > 0) bubble(p, boss)
+          if (boss && m.ability <= 1.4) p.label('!', 35, -28, 32, '#ff4925', 'white', 5)
+          if (m.poison) p.oval(22, -15, 7, 8, '#bd57e5', '#f7e1ff', 2)
+          if (m.slow > 0 || m.drag > 0) p.oval(0, 16, 33, 15, '#56defe39', '#4eb8dd', 3)
+          if (m.freeze > 0 || b.freezeLeft) p.star(0, 0, 37, '#85e5ff40', 'white', 2, 6)
           if (
             boss ||
             (m.hp < m.maxHp &&
@@ -281,8 +409,18 @@ export class Field {
           )
             bar(p, 33, m.hp / m.maxHp, boss ? 95 : 53)
         },
-        m.species === 'tiny' ? 0.62 : m.species === 'boss' ? 1.47 : m.species === 'tank' ? 1.17 : 1,
+        m.species === 'tiny'
+          ? 0.62
+          : m.summoned
+            ? 0.79
+            : m.species === 'boss'
+              ? 1.47
+              : m.species === 'tank'
+                ? 1.17
+                : 1,
       )
+    }
+    if (!visible.some((m) => m.species === 'boss')) effects()
     if (focus)
       at(center(focus), () => {
         const r = 42 + Math.sin(t * 6) * 3
@@ -296,16 +434,23 @@ export class Field {
         p.oval(0, 0, 40 + Math.sin(t * 6) * 5, 40 + Math.sin(t * 6) * 5, '#fff9a5a0', 'white', 6)
         p.label('+', 0, -3, 56, '#f98621', 'white', 6)
       })
-    for (const e of this.events) {
-      e.age += dt
-      at(e, () => this.effect(p, e))
-    }
     this.events = this.events.filter((e) => e.age < (e.text ? 0.93 : 0.38))
   }
   private effect(p: Pen, e: GameEvent & { age: number }) {
     const u = Math.min(1, e.age / 0.36),
       c = p.c
-    const color = e.tower ? towers[e.tower].color : '#ffda37'
+    const color =
+      e.cue === 'heal'
+        ? '#3bf486'
+        : e.cue === 'burst'
+          ? '#66dcff'
+          : e.cue === 'cast'
+            ? '#ff7053'
+            : e.cue === 'drain'
+              ? '#ffbe31'
+              : e.tower
+                ? towers[e.tower].color
+                : '#ffda37'
     c.globalAlpha = 1 - u
     if (e.radius) {
       const r = e.radius * 100 * (0.2 + 0.8 * u)
@@ -321,20 +466,33 @@ export class Field {
       if (dx || dy) {
         const v = 1 - Math.min(1, u * 1.6),
           tail = Math.min(1, v + 0.46)
-        p.line('M' + dx * tail + ' ' + dy * tail + ' L' + dx * v + ' ' + dy * v, color, 11)
-        p.line('M' + dx * tail + ' ' + dy * tail + ' L' + dx * v + ' ' + dy * v, '#fff3a1', 4)
-        p.group(
-          dx * v,
-          dy * v,
-          1,
-          () => {
-            if (e.tower === 'fan') leaf(p, 0, 0, 0.59, u * 25)
-            else if (e.tower === 'star') p.star(0, 0, 19, '#ffdf30', ink)
-            else if (e.tower === 'rocket') p.path('M-21 -10 L3 -10 L19 0 L3 10 L-21 10Z', '#ff6539', ink)
-            else p.oval(0, 0, 10, 10, color, 'white')
-          },
-          Math.atan2(-dy, -dx),
-        )
+        if (e.tower === 'lightning') {
+          let d = 'M0 0'
+          for (let i = 1; i < 8; i++)
+            d += ' L' + ((dx * i) / 8 + (i % 2 ? 9 : -9)) + ' ' + ((dy * i) / 8 + (i % 2 ? -9 : 9))
+          d += ' L' + dx + ' ' + dy
+          p.line(d, '#4a4bfa', 13)
+          p.line(d, '#adf9ff', 7)
+          p.line(d, 'white', 3)
+        } else {
+          p.line('M' + dx * tail + ' ' + dy * tail + ' L' + dx * v + ' ' + dy * v, color, 11)
+          p.line('M' + dx * tail + ' ' + dy * tail + ' L' + dx * v + ' ' + dy * v, '#fff3a1', 4)
+          p.group(
+            dx * v,
+            dy * v,
+            1,
+            () => {
+              if (e.tower === 'anchor') p.group(0, 0, 0.55, () => anchor(p), u * 10)
+              else if (e.cue === 'drain') p.oval(0, 0, 10, 10, '#ffcf31', ink, 2)
+              else if (e.tower === 'fan') leaf(p, 0, 0, 0.59, u * 25)
+              else if (e.tower === 'star') p.star(0, 0, 19, '#ffdf30', ink)
+              else if (e.tower === 'rocket')
+                p.path('M-21 -10 L3 -10 L19 0 L3 10 L-21 10Z', '#ff6539', ink)
+              else p.oval(0, 0, 10, 10, color, 'white')
+            },
+            Math.atan2(-dy, -dx),
+          )
+        }
       }
     }
     for (let i = 0; i < 7; i++)
@@ -355,15 +513,25 @@ export class Field {
         },
         (i * tau) / 7,
       )
+    if (e.cue === 'rain') {
+      const a = e.age / 0.93
+      c.globalAlpha = 1 - a * a
+      for (let i = 0; i < 18; i++) {
+        const x = Math.sin(i * 42) * a * 165,
+          y = -Math.abs(Math.sin(i * 16)) * Math.sin(a * Math.PI) * 126 + 70 * a
+        p.oval(x, y, 10, 12, '#ffce21', '#944d20', 2)
+        p.star(x, y, 7, '#fff88a')
+      }
+    }
     if (e.text) {
       c.globalAlpha = Math.min(1, 3 * (0.93 - e.age))
-      const y = (e.cue === 'discover' ? 0 : -19) - e.age * 54
+      const y = (e.cue === 'discover' ? 0 : -38) - e.age * 54
       p.label(
         e.text,
         Math.max(62 - e.x * 100, Math.min(1038 - e.x * 100, 0)),
         Math.max(-e.y * 100 - 31, y),
         27,
-        e.cue === 'discover' ? '#aaff84' : '#ffef54',
+        e.cue === 'discover' || e.cue === 'heal' ? '#aaff84' : '#ffef54',
         ink,
         6,
       )

@@ -3,6 +3,13 @@ import type { Save } from '../engine/save'
 
 const effects: Record<Cue, number[]> = {
   pop: [555, 775],
+  burst: [1850, 920, 381],
+  heal: [659, 988],
+  rain: [740, 988, 1320, 1480, 1976],
+  drain: [1440],
+  warning: [165, 220, 165],
+  cast: [147, 98, 73],
+  warp: [660, 1320, 880],
   build: [300, 490, 650],
   upgrade: [440, 660, 880, 1108],
   sell: [720, 580, 330],

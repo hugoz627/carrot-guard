@@ -1,15 +1,15 @@
 import './style.css'
 import { Sound } from './game/audio/sound'
-import { levels } from './game/data/levels'
-import { towerKinds, towers } from './game/data/units'
+import { levels, themes } from './game/data/levels'
+import { bosses, towers } from './game/data/units'
 import { Battle, refund } from './game/engine/battle'
 import { dist } from './game/engine/path'
-import { complete, read, write } from './game/engine/save'
+import { complete, read, write, wearing, canWear } from './game/engine/save'
 import { carrot } from './game/render/characters'
 import { Field, terrain } from './game/render/field'
 import { Pen } from './game/render/ink'
 import { hero, landscape, logo } from './game/render/landscape'
-import type { Point, Theme, TowerKind } from './game/types'
+import type { Outfit, Point, Theme, TowerKind } from './game/types'
 import { icon } from './ui/icon'
 import {
   button,
@@ -22,6 +22,7 @@ import {
   selection,
   soundControls,
   units,
+  wardrobe,
 } from './ui/screens'
 
 const get = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
@@ -41,7 +42,7 @@ let screen: 'home' | 'selection' | 'battle' = 'home',
   theme: Theme = 'garden',
   portrait = false
 let game: Battle | undefined,
-  field = new Field(),
+  field = new Field(wearing(save)),
   selected: Point | null = null,
   preview = 0,
   speed = 1
@@ -68,7 +69,7 @@ function layout() {
   portrait = w < h * 0.86
   const narrow = portrait && screen !== 'battle'
   stageWidth = narrow ? 700 : 1200
-  stageHeight = narrow ? (screen === 'selection' ? 1220 : 1100) : 800
+  stageHeight = narrow ? (screen === 'selection' ? 1220 : 1100) : game ? (portrait ? 1040 : 856) : 800
   scale = Math.min(w / stageWidth, h / stageHeight)
   const x = (w - stageWidth * scale) / 2,
     y = (h - stageHeight * scale) / 2
@@ -78,8 +79,13 @@ function layout() {
   const bg = canvas('#scene', w, h, ratio)
   const deco = canvas('#decoration', stageWidth, stageHeight, ratio * scale)
   if (game) {
-    const snow = theme === 'frost'
-    bg.rect(0, 0, w, h, 0, bg.gradient(0, h, snow ? '#80bccf' : '#5d9f46', snow ? '#3a7da2' : '#306348'))
+    const colors = {
+      garden: ['#5d9f46', '#306348'],
+      frost: ['#80bccf', '#3a7da2'],
+      bay: ['#50d9dd', '#288eb6'],
+      cosmos: ['#56408c', '#262455'],
+    }
+    bg.rect(0, 0, w, h, 0, bg.gradient(0, h, ...colors[theme]))
     for (let row = 0; row < h + 70; row += 75)
       for (let col = 0; col < w + 70; col += 75)
         bg.star(col + (row % 2) * 35, row, 13, '#ffffff17', undefined, 1, 4)
@@ -96,13 +102,13 @@ function layout() {
         stageHeight,
         x / scale,
         y / scale,
-        screen === 'selection' && theme === 'frost',
+        screen === 'selection' ? theme : 'garden',
       ),
     )
     front = deco
     if (screen === 'home') {
       bg.group(x, y, scale, () => logo(bg, 350, narrow ? 182 : 218, narrow ? 0.94 : 1))
-      hero(front, portrait, performance.now() / 1000)
+      hero(front, portrait, performance.now() / 1000, wearing(save))
     }
   }
 }
@@ -114,12 +120,12 @@ function show(where: 'home' | 'selection') {
   view.innerHTML = where === 'home' ? home(save) : selection(save, theme)
   layout()
   if (where === 'selection') {
-    maps()
+    maps(wearing(save))
     get('.trial').setAttribute('aria-pressed', String(save.trial))
   }
 }
 function start(i: number) {
-  field = new Field()
+  field = new Field(wearing(save))
   game = new Battle(levels[i], (e) => {
     field.event(e)
     sound.cue(e.cue)
@@ -167,30 +173,43 @@ function choose(point: Point | null) {
       button('sell', '售卖', `<span>${icon('sale')}售卖</span><span>${coin}${refund(t)}</span>`, 'sell')
     get<HTMLButtonElement>('[data-do=upgrade]').disabled = !cost || cost > game.coins
   } else {
-    const names = ['瓶子', '粘液', '风扇', '太阳花', '冰星', '星星', '火箭']
-    menu.innerHTML = towerKinds
-      .map((kind, i) => {
+    const names: Record<TowerKind, string> = {
+      bottle: '瓶子',
+      slime: '粘液',
+      fan: '风扇',
+      sunflower: '太阳花',
+      snowflake: '冰星',
+      star: '星星',
+      rocket: '火箭',
+      poison: '毒雾',
+      lightning: '闪电',
+      anchor: '船锚',
+      magnet: '磁铁',
+    }
+    const pool = game.level.availableTowers
+    menu.innerHTML = pool
+      .map((kind) => {
         const v = towers[kind],
           cost = v.cost[0]
         return button(
           'build-' + kind,
           v.name,
-          `<canvas width="180" height="180" data-unit="${kind}"></canvas>${names[i]}<span>${coin}${cost}</span>`,
+          `<canvas width="180" height="180" data-unit="${kind}"></canvas>${names[kind]}<span>${coin}${cost}</span>`,
           'build',
         )
       })
       .join('')
     units()
-    towerKinds.forEach((k, i) => {
+    pool.forEach((k, i) => {
       const btn = get<HTMLButtonElement>('[data-do=build-' + k + ']')
       btn.disabled = towers[k].cost[0] > game!.coins
       if (wheel) {
-        const a = (Math.PI * 2 * i) / 7
+        const a = (Math.PI * 2 * i) / pool.length
         btn.style.left = 193 * Math.sin(a) - 51 + 'px'
         btn.style.top = -176 * Math.cos(a) - 69 + 'px'
       }
       btn.onpointerenter = () => {
-        preview = towers[k].range[0]
+        preview = game!.range(point, k)
       }
       btn.onpointerleave = () => {
         preview = 0
@@ -217,6 +236,11 @@ function tap(e: MouseEvent) {
   }
   const x = Math.round(pos.x),
     y = Math.round(pos.y)
+  const tower = b.towerAt(x, y)
+  if (tower && b.wake(tower)) {
+    choose(null)
+    return
+  }
   const v = b.propAt(x, y) ?? b.enemies.find((m) => dist(m, pos) < (m.species === 'boss' ? 0.61 : 0.43))
   if (x === b.end.x && y === b.end.y) {
     field.bounce = 0.49
@@ -228,7 +252,8 @@ function tap(e: MouseEvent) {
     b.lock(v.id)
     choose(null)
     sound.cue('pop')
-    if (b.focus === null) hint('已取消集火', 1)
+    if ('species' in v && b.focus !== null) hint('已锁定怪物 · 再点一次取消集火', 1.8)
+    else if (b.focus === null) hint('已取消集火', 1)
     else if ('kind' in v) hint('已锁定道具 · 再点一次取消集火', 1.8)
     return
   }
@@ -267,17 +292,32 @@ function action(name: string) {
     save.trial = !save.trial
     write(port, save)
     show('selection')
-  } else if (name === 'garden' || name === 'frost') {
-    theme = name
+  } else if (Object.hasOwn(themes, name)) {
+    theme = name as Theme
     show('selection')
-  } else if (name === 'guide' || name === 'towers' || name === 'enemies') {
-    modal.innerHTML = guide(name === 'enemies' ? 'enemies' : 'towers')
+  } else if (name === 'dress') {
+    modal.innerHTML = wardrobe(save)
+    units()
+  } else if (name.startsWith('wear-')) {
+    const look = name.slice(5) as Outfit
+    if (canWear(save, look)) {
+      save.outfit = look
+      write(port, save)
+      show(screen === 'home' ? 'home' : 'selection')
+    }
+  } else if (name === 'guide' || name === 'towers' || name === 'enemies' || name === 'terrain') {
+    modal.innerHTML = guide(name === 'guide' ? 'towers' : name)
     units()
   } else if (name === 'close') modal.innerHTML = ''
   else if (name.startsWith('level-')) start(Number(name.slice(6)))
   else if (b) {
     if (name === 'restart') start(levels.indexOf(b.level))
-    else if (name === 'pause') pause()
+    else if (name === 'freeze' || name === 'guard') {
+      if (b.rescue(name)) {
+        choose(null)
+        hint(name === 'freeze' ? '全场冰冻 · 幽灵已显形' : '萝卜护盾 · 抵挡下一次啃咬', 1.5)
+      }
+    } else if (name === 'pause') pause()
     else if (name === 'speed') {
       speed = 3 - speed
       get('[data-do=speed]').textContent = speed + '×'
@@ -326,7 +366,7 @@ function drawBattle(dt: number) {
   const b = game!
   front.c.clearRect(0, 0, 1200, 700)
   const t = selected && b.towerAt(selected.x, selected.y)
-  const range = t ? towers[t.kind].range[t.level - 1] : preview
+  const range = t ? b.range(t, t.kind, t.level) : preview
   field.draw(front, b, selected ? { ...selected, range } : null, dt)
   // 金币变化时只更新可用性，保留按下中的触控目标。
   if (selected && b.coins !== lastCoins) {
@@ -334,7 +374,7 @@ function drawBattle(dt: number) {
       const cost = towers[t.kind].cost[t.level]
       get<HTMLButtonElement>('[data-do=upgrade]').disabled = !cost || b.coins < cost
     } else {
-      for (const kind of towerKinds) {
+      for (const kind of b.level.availableTowers) {
         get<HTMLButtonElement>('[data-do=build-' + kind + ']').disabled = b.coins < towers[kind].cost[0]
       }
     }
@@ -356,13 +396,55 @@ function drawBattle(dt: number) {
           ? '战斗中'
           : '开波 ' + Math.ceil(b.countdown) + 's',
   )
-  if ((hintTime -= dt) <= 0) set('#hint', '')
-  set('#banner', field.boss > 0 ? (theme === 'garden' ? '巨兽来袭！' : '霜王来袭！') : '')
+  hintTime -= dt
+  for (const k of ['guard', 'freeze'] as const) {
+    const btn = get<HTMLButtonElement>('[data-do=' + k + ']')
+    const active = k === 'freeze' ? b.freezeLeft > 0 : b.protected
+    btn.classList.toggle('active', active)
+    btn.disabled = b.paused || active || !!b.cooldowns[k] || (k === 'freeze' && !b.enemies.length)
+    set(
+      '[data-do=' + k + '] span',
+      active
+        ? k === 'freeze'
+          ? b.freezeLeft.toFixed(1) + 's'
+          : '守护中'
+        : b.cooldowns[k]
+          ? Math.ceil(b.cooldowns[k]) + 's'
+          : k === 'freeze'
+            ? '冰冻'
+            : '护盾',
+    )
+  }
   const boss = b.enemies.find((m) => m.species === 'boss')
+  set(
+    '#banner',
+    b.towers.some((t) => t.stun)
+      ? '点击眩晕塔摇醒'
+      : boss && boss.ability <= 1.4
+        ? bosses[theme].warning
+        : boss && field.boss > 0
+          ? bosses[theme].name + '来袭！'
+          : '',
+  )
+  if (!boss && (hintTime <= 0 || !get('#hint').textContent)) {
+    const fallback = b.wave ? '点怪物或道具集火 · 再点取消' : b.level.hint
+    set(
+      '#hint',
+      selected && b.high(selected)
+        ? '高地 · 射程 +15% · 伤害 +10%'
+        : b.freezeLeft > 0
+          ? '全场冰冻 · 幽灵已显形'
+          : b.paused
+            ? '已暂停 · 仍可建塔、升级和集火'
+            : b.level.id === '1-1' && b.towers.length
+              ? fallback
+              : b.level.hint,
+    )
+    hintTime = 0
+  }
   const bar = get('#boss')
   if (boss) {
-    if (!bar.firstChild)
-      bar.innerHTML = (theme === 'garden' ? '田园巨兽' : '霜原巨兽') + '<i><b></b></i>'
+    if (!bar.firstChild) bar.innerHTML = bosses[theme].name + '<i><b></b></i>'
     get('#boss b').style.width = (100 * boss.hp) / boss.maxHp + '%'
   } else if (bar.firstChild) bar.innerHTML = ''
 }
@@ -371,7 +453,7 @@ function frame(now: number) {
   last = now
   if (screen === 'home' && !modal.firstChild) {
     front.c.clearRect(0, 0, stageWidth, stageHeight)
-    hero(front, portrait, now / 1000)
+    hero(front, portrait, now / 1000, wearing(save))
   } else if (game && game.status === 'playing') {
     const b = game
     b.step(dt * speed)
@@ -384,7 +466,7 @@ function frame(now: number) {
       }
       modal.innerHTML = result(b)
       const p = new Pen(get<HTMLCanvasElement>('.result canvas').getContext('2d')!)
-      p.group(160, 179, 2.32, () => carrot(p, b.hp, 0, true))
+      p.group(160, 179, 2.32, () => carrot(p, b.hp, 0, true, 0, wearing(save)))
     }
   }
   requestAnimationFrame(frame)

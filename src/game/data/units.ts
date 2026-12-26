@@ -1,4 +1,4 @@
-import type { Species, TowerKind } from '../types'
+import type { Species, Theme, TowerKind } from '../types'
 type Stats = {
   name: string
   note: string
@@ -72,6 +72,43 @@ export const towers: Record<TowerKind, Stats> = {
     power: [83, 165, 300],
     delay: [1.6, 1.45, 1.25],
   },
+
+  lightning: {
+    name: '闪电链塔',
+    note: '连跳 2～4 个敌人，双倍破盾。',
+    color: '#5283fb',
+    cost: [165, 185, 235],
+    range: [2.55, 2.85, 3.25],
+    power: [26, 50, 87],
+    delay: [0.94, 0.81, 0.72],
+  },
+  poison: {
+    name: '毒雾蘑菇塔',
+    note: '毒雾持续伤害、破甲并揭露幽灵。',
+    color: '#ac5cdd',
+    cost: [130, 160, 215],
+    range: [2.45, 2.8, 3.25],
+    power: [26, 53, 93],
+    delay: [1.02, 0.9, 0.78],
+  },
+  anchor: {
+    name: '船锚炸弹塔',
+    note: '弹出 1～3 枚小锚，优先拆道具。',
+    color: '#429ecb',
+    cost: [175, 210, 265],
+    range: [3, 3.45, 3.9],
+    power: [52, 98, 169],
+    delay: [1.22, 1.08, 0.96],
+  },
+  magnet: {
+    name: '吸金磁铁塔',
+    note: '轻减速，命中和附近击破都吸金。',
+    color: '#f14960',
+    cost: [115, 145, 195],
+    range: [2.25, 2.55, 2.9],
+    power: [21, 40, 71],
+    delay: [0.83, 0.72, 0.64],
+  },
 }
 export const towerKinds = Object.keys(towers) as TowerKind[]
 export const enemies: Record<
@@ -141,4 +178,56 @@ export const enemies: Record<
     note: '体型庞大，一口咬掉十颗心。',
     armor: 8,
   },
+
+  shield: {
+    name: '泡泡护盾怪',
+    hp: 76,
+    speed: 1.05,
+    coins: 16,
+    armor: 1,
+    color: '#58c8f3',
+    note: '先打破泡泡，闪电能加速破盾。',
+  },
+  healer: {
+    name: '花灵奶妈',
+    hp: 70,
+    speed: 0.95,
+    coins: 17,
+    armor: 0,
+    color: '#b9ed68',
+    note: '周期治疗附近同伴，点它优先集火。',
+  },
+  ghost: {
+    name: '隐身幽灵',
+    hp: 86,
+    speed: 1.27,
+    coins: 17,
+    armor: 1,
+    color: '#b095fb',
+    note: '潜行躲避单体锁定，范围攻击可显形。',
+  },
+  treasure: {
+    name: '财宝跑酷怪',
+    hp: 70,
+    speed: 2.18,
+    coins: 120,
+    armor: 0,
+    color: '#ffc035',
+    note: '击倒洒金币雨，逃脱不会扣血。',
+  },
+  starfish: {
+    name: '冲锋小海星',
+    hp: 32,
+    speed: 1.94,
+    coins: 5,
+    armor: 0,
+    color: '#ff8964',
+    note: '章鱼船长召唤的高速突击队。',
+  },
+}
+export const bosses: Record<Theme, { name: string; note: string; warning: string }> = {
+  garden: { name: '田园巨兽', note: '重踏震晕一座塔，点塔可摇醒。', warning: '重踏将至 · 点塔摇醒' },
+  frost: { name: '霜原巨兽', note: '寒风降低附近两座塔 35% 攻速。', warning: '寒风将至 · 攻速降低' },
+  bay: { name: '章鱼船长', note: '召唤两到三只小海星冲锋。', warning: '海星即将冲锋' },
+  cosmos: { name: '暗影魔像', note: '开启星光护盾并召唤两只幽灵。', warning: '星盾将启 · 幽灵来袭' },
 }

@@ -236,9 +236,9 @@ h1 {
 }
 .cards {
   position: absolute;
-  top: 267px;
-  left: 50px;
-  right: 50px;
+  top: 282px;
+  left: 26px;
+  right: 26px;
   display: flex;
   justify-content: space-between;
 }
@@ -254,8 +254,8 @@ h1 {
     0 13px #583b2433;
 }
 .card {
-  width: 349px;
-  height: 371px;
+  width: 275px;
+  height: 322px;
   flex-direction: column;
   gap: 5px;
   padding: 12px 12px 20px;
@@ -287,7 +287,7 @@ h1 {
   width: 100%;
 }
 .summary strong {
-  font-size: 31px;
+  font-size: 26px;
 }
 em {
   font-style: normal;
@@ -319,16 +319,23 @@ em {
   background: #ebe3d1;
   color: #8d7c70;
 }
-.trial {
-  white-space: nowrap;
-  width: max-content;
+.collection {
   position: absolute;
-  bottom: 40px;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: 65px;
+  left: 0;
+  right: 0;
+  gap: 30px;
+}
+.trial,
+.dress {
+  white-space: nowrap;
   font-size: 24px;
   border-radius: 42px;
 }
+.dress svg {
+  color: #d8791b;
+}
+
 .trial i {
   width: 64px;
   height: 36px;
@@ -362,7 +369,7 @@ em {
   padding: 29px 35px 48px;
 }
 .book {
-  width: 1030px;
+  width: 1150px;
 }
 .close {
   position: absolute;
@@ -370,18 +377,18 @@ em {
   right: 26px;
 }
 .tabs {
-  margin-bottom: 32px;
+  margin-bottom: 22px;
 }
 .tab {
-  width: 174px;
+  width: 200px;
 }
 .entries {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 13px;
+  gap: 10px;
 }
 .entry {
-  padding: 9px 12px;
+  padding: 7px 12px;
   background: #ffedbd;
   border-radius: 25px;
   justify-content: start;
@@ -392,7 +399,7 @@ em {
   font-size: 26px;
 }
 .entry canvas {
-  width: 91px;
+  width: 76px;
 }
 .entry p {
   font-size: 19px;
@@ -421,14 +428,14 @@ em {
   border-bottom: 6px solid #83502d;
 }
 .hud button {
-  font-size: 31px;
-  width: 79px;
+  font-size: 26px;
+  width: 72px;
   padding: 0;
   top: -2px;
 }
 .hud [data-do='start'] {
-  width: 158px;
-  font-size: 25px;
+  width: 127px;
+  font-size: 24px;
 }
 .hud [data-do='start']:disabled {
   color: #826447;
@@ -447,15 +454,15 @@ em {
   font-size: 20px;
 }
 .resources {
-  gap: 14px;
-  font-size: 30px;
+  gap: 6px;
+  font-size: 27px;
 }
 .resources span {
   border-radius: 28px;
   background: #f4deac;
   box-shadow: inset 0 3px #d4ad76;
   height: 50px;
-  min-width: 108px;
+  min-width: 87px;
   padding: 0 13px 0 6px;
 }
 .resources svg {
@@ -463,7 +470,7 @@ em {
   margin-right: 5px;
 }
 .resources span + span {
-  min-width: 147px;
+  min-width: 117px;
 }
 .waves {
   text-align: center;
@@ -472,7 +479,7 @@ em {
 .track {
   background: #e3bf8c;
   border-radius: 15px;
-  width: 135px;
+  width: 131px;
   height: 14px;
   margin-top: 5px;
   overflow: hidden;
@@ -547,37 +554,40 @@ em {
 #menu .sell svg {
   color: #cf4935;
 }
-#hint,
-#banner,
-#boss,
+.notices {
+  position: absolute;
+  top: 800px;
+  left: 0;
+  right: 0;
+  height: 56px;
+  background: #623e30;
+  color: #fff4c6;
+  font-size: 23px;
+}
+#banner {
+  color: #ffe792;
+  padding: 4px 19px;
+  background: #bb3026;
+  border-radius: 35px;
+}
+#boss {
+  color: white;
+}
+#boss:not(:empty) ~ #hint {
+  display: none;
+}
 #rotate {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  pointer-events: none;
-  text-align: center;
   white-space: nowrap;
   border-radius: 36px;
   padding: 10px 26px;
-  font-size: 24px;
   color: white;
   background: #543528ed;
   border: 3px solid #fff5d9;
 }
-#hint {
-  bottom: 9px;
-  color: #fff7c4;
-}
-#banner {
-  top: 160px;
-  font-size: 34px;
-  background: #db432f;
-}
-#boss {
-  top: 105px;
-  font-size: 21px;
-  padding: 4px 20px;
-}
+
 #boss i {
   width: 255px;
   height: 16px;
@@ -617,7 +627,7 @@ em {
   margin-top: 14px;
 }
 .result button {
-  min-width: 135px;
+  min-width: 131px;
 }
 .portrait .launch {
   top: 776px;
@@ -628,46 +638,87 @@ em {
 .portrait .top h1 {
   font-size: 44px;
 }
+.portrait .themes {
+  top: 138px;
+  gap: 9px;
+}
+.portrait .themes button {
+  width: 159px;
+  font-size: 26px;
+  padding: 0;
+}
 .portrait .cards {
-  flex-direction: column;
-  gap: 32px;
-  top: 260px;
-  left: 30px;
-  right: 30px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 14px;
+  left: 22px;
+  right: 22px;
+  top: 252px;
 }
 .portrait .card {
-  flex-direction: row;
   width: 100%;
-  height: 251px;
-  gap: 17px;
+  height: 348px;
 }
-.portrait .summary {
-  width: 257px;
-  flex-shrink: 0;
-  gap: 13px;
-}
-.portrait .map {
-  width: 310px;
+.portrait .collection {
+  bottom: 42px;
+  flex-direction: column;
+  gap: 22px;
 }
 .portrait .book {
-  width: 670px;
-  padding: 21px 25px 38px;
+  width: 676px;
+  padding: 20px 18px 32px;
 }
 .portrait .entries {
   grid-template-columns: 1fr;
-  gap: 12px;
+  overflow: auto;
+  gap: 11px;
 }
 .portrait .entry p {
   font-size: 23px;
 }
-.portrait .trial {
-  bottom: 47px;
-  font-size: 29px;
+.portrait .tabs {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.portrait .tab {
+  padding: 0;
+  width: 168px;
+}
+.portrait .close {
+  right: 16px;
 }
 .portrait #rotate {
   display: block;
-  top: 900px;
-  font-size: 48px;
+  top: 1120px;
+  font-size: 46px;
+}
+.portrait .skills {
+  position: absolute;
+  top: 882px;
+  left: 0;
+  right: 0;
+  justify-content: center;
+  gap: 38px;
+}
+.portrait .skills button {
+  width: 260px;
+  height: 130px;
+  font-size: 45px;
+  flex-direction: row;
+  gap: 12px;
+}
+.portrait .skills svg {
+  width: 54px;
+  height: 54px;
+}
+.portrait .looks {
+  flex-wrap: wrap;
+}
+.portrait .look {
+  width: 185px;
+}
+.portrait .wardrobe h1 {
+  font-size: 44px;
 }
 
 #menu.wheel {
@@ -697,4 +748,116 @@ em {
   position: absolute;
   pointer-events: auto;
   border-radius: 50px 50px 40px 40px;
+}
+.chosen.cosmos {
+  background: linear-gradient(#bd92ff, #7453cf);
+  box-shadow:
+    inset 0 5px #dab4ff,
+    inset 0 -6px #5033ac,
+    0 5px #573453;
+}
+.chosen.bay {
+  background: linear-gradient(#49dfd1, #159fa1);
+  box-shadow:
+    inset 0 5px #bbfff3,
+    inset 0 -6px #18788b,
+    0 5px #583724;
+}
+.wardrobe {
+  text-align: center;
+}
+.wardrobe p {
+  font-size: 26px;
+  margin: 18px auto 32px;
+}
+.looks {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+}
+.look {
+  width: 194px;
+  height: 290px;
+  padding: 0;
+  flex-direction: column;
+  font-size: 25px;
+  gap: 6px;
+}
+.look:disabled {
+  background: #f4e5c0;
+  color: #896443;
+}
+.look canvas {
+  width: 158px;
+}
+.look small {
+  font-size: 20px;
+}
+.entries.enemies {
+  grid-template-columns: repeat(3, 1fr);
+}
+.enemies .entry {
+  gap: 8px;
+}
+.enemies .entry p {
+  font-size: 18px;
+}
+.skills {
+  gap: 8px;
+}
+.skills button {
+  font-size: 19px;
+  flex-direction: column;
+  gap: 0;
+  width: 81px;
+  background: linear-gradient(#e3fdff, #82e2ff);
+  box-shadow:
+    inset 0 -5px #50bce0,
+    0 4px var(--ink);
+  color: #245186;
+}
+.skills button[data-do='guard'] {
+  background: linear-gradient(#ffface, #ffd558);
+  color: #964820;
+  box-shadow:
+    inset 0 -5px #dea53a,
+    0 4px var(--ink);
+}
+.skills svg {
+  width: 28px;
+  height: 28px;
+}
+.skills button:disabled {
+  filter: grayscale(0.82);
+  opacity: 0.8;
+}
+.skills button.active {
+  filter: none;
+  opacity: 1;
+  outline: 4px solid #4bce63;
+}
+.book:not(.wardrobe) {
+  padding: 22px 27px 32px;
+}
+.portrait .entries.enemies {
+  grid-template-columns: 1fr;
+}
+.portrait .entries {
+  max-height: 797px;
+  scroll-snap-type: y proximity;
+}
+.portrait .entry {
+  height: 90px;
+  scroll-snap-align: start;
+}
+.portrait .enemies .entry p {
+  font-size: 22px;
+}
+.portrait .book:has(.entries:not(.terrain))::after {
+  content: '上下滑动查看全部';
+  display: block;
+  text-align: center;
+  font-size: 21px;
+  margin-top: 10px;
+  color: #89583b;
 }

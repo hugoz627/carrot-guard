@@ -1,3 +1,4 @@
+import type { Outfit, Theme } from '../types'
 import { carrot, leaf, monster } from './characters'
 import { ink, Pen, random, tau } from './ink'
 
@@ -39,12 +40,74 @@ function windmill(p: Pen, x: number, y: number, s: number) {
   })
 }
 // 背景按视口宽度延展，中心内容始终处在同一坐标系。
-export function landscape(p: Pen, w: number, h: number, pad: number, padY: number, snow: boolean) {
+export function landscape(p: Pen, w: number, h: number, pad: number, padY: number, theme: Theme) {
+  const snow = theme === 'frost'
   const rnd = random(75),
     horizon = h * 0.59
   const l = -pad - 20,
     r = w + pad + 20,
     b = h + padY + 20
+  if (theme === 'cosmos' || theme === 'bay') {
+    const night = theme === 'cosmos'
+    p.rect(
+      l,
+      -padY - 20,
+      r - l,
+      b + padY + 40,
+      0,
+      night
+        ? p.gradient(-padY, h + padY, '#25215c', '#73499f', '#e488bb')
+        : p.gradient(0, h, '#58c8fc', '#fff9c5', '#ffde76'),
+    )
+    for (let i = 0; i < 125; i++)
+      p.star(
+        l + rnd() * (r - l),
+        rnd() * (b + padY) - padY,
+        2 + rnd() * 6,
+        '#fffdf1ae',
+        undefined,
+        1,
+        4,
+        0.35,
+      )
+    p.oval(w * 0.8, h * 0.26, 83, 83, night ? '#fff7bf' : '#ffe462', '#fffce2', 7)
+    if (night) {
+      for (const [x, y, s] of [
+        [0.82, 0.23, 16],
+        [0.76, 0.26, 11],
+        [0.83, 0.31, 10],
+      ])
+        p.oval(w * x, h * y, s, s, '#f9e5a4')
+      for (let i = 0; i < 13; i++)
+        p.group(l + rnd() * (r - l), rnd() * h * 0.55, 1, () => {
+          p.line('M0 0 l62 -28', '#ffffff85', 4)
+          p.star(0, 0, 12, '#feed97', undefined, 1, 4)
+        })
+    } else {
+      cloud(p, w * 0.07, h * 0.25, 0.82)
+      cloud(p, w * 0.91, h * 0.35, 0.6)
+    }
+    for (let i = 0; i < 3; i++)
+      for (let x = l; x < r + 100; x += 142) {
+        p.oval(
+          x,
+          horizon + i * 86,
+          162,
+          65 + rnd() * 46,
+          (night ? ['#615197', '#4e3c87', '#393579'] : ['#50c8da', '#5be2df', '#ffdf8e'])[i],
+        )
+      }
+    p.rect(l, horizon + 180, r - l, b - horizon, 0, night ? '#393579' : '#ffdf8e')
+    for (let i = 0; i < 85; i++)
+      p.oval(
+        l + rnd() * (r - l),
+        horizon + 100 + rnd() * (b - horizon - 100),
+        4 + rnd() * 24,
+        4,
+        '#ffffff61',
+      )
+    return
+  }
   p.rect(
     l,
     -padY - 20,
@@ -151,13 +214,13 @@ export function landscape(p: Pen, w: number, h: number, pad: number, padY: numbe
       }
     })
 }
-export function hero(p: Pen, portrait: boolean, t: number) {
+export function hero(p: Pen, portrait: boolean, t: number, outfit: Outfit) {
   const x = portrait ? 350 : 825,
     y = portrait ? 566 : 445
   p.group(x, y, portrait ? 0.86 : 1, () => {
     p.oval(0, 144, 162, 32, '#577c423d')
     p.oval(0, 142, 94, 17, '#476c383d')
-    p.group(0, 0, 3.34, () => carrot(p, 10, t, true), 0.12)
+    p.group(0, 0, 3.34, () => carrot(p, 10, t, true, 0, outfit), 0.12)
     for (const [dx, dy, s, a] of [
       [-186, 95, 1.55, -0.24],
       [180, 111, 1.58, 0.2],

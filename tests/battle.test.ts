@@ -37,7 +37,7 @@ it('按弯道的剩余距离继续移动，在终点停下', () => {
   expect(position(path, 200)).toEqual({ x: 2, y: 5 })
 })
 it('上下两路轮流出怪，经过同一个汇合格', () => {
-  const b = new Battle(levels[4])
+  const b = new Battle(levels[5])
   b.startWave()
   b.step(1)
   expect(b.enemies.map((m) => [m.route, m.y])).toEqual([
@@ -174,7 +174,7 @@ it('首领登场有提示，抵达终点立即判负', () => {
   b.step(30)
   expect(b.hp).toBe(0)
   expect(b.result).toBeNull()
-  expect(cues).toEqual(['boss', 'bite', 'lose'])
+  expect(cues).toEqual(['boss', 'warning', 'cast', 'warning', 'cast', 'warning', 'bite', 'lose'])
 })
 it('存档独立合并最佳奖章并保留开关，损坏数据安全回退', () => {
   let value = '{'

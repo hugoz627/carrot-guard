@@ -8,13 +8,17 @@
 
 | 命令 | 实测结果 | 检查范围 |
 | --- | --- | --- |
-| `npm test` | 4 个文件，118/118 通过 | 17 项基础行为、39 项扩充行为、16 关各 3 项地图与战斗仿真、14 项跨端与微信模拟测试 |
+| `npm test` | 4 个文件，119/119 通过 | 17 项基础行为、39 项扩充行为、16 关各 3 项地图与战斗仿真、15 项跨端与微信模拟测试 |
 | `npm run build` | 通过 | TypeScript 严格检查和 Vite 生产构建，20 个模块，0 错误 |
 | `npm run e2e` | 3/3 视口通过 | 33 张截图，外部请求、控制台错误、页面异常均为 0 |
-| `npm run build:minigame` | 通过 | TypeScript 严格检查、Vite 单脚本构建、游客配置，合计 87,828 字节 |
+| `npm run build:minigame` | 通过 | TypeScript 严格检查、Vite 单脚本构建、游客配置，合计 87,833 字节 |
 | `npm run e2e:minigame` | 模拟 wx 环境通过 | 13 张截图，网络请求、控制台错误、页面异常均为 0 |
 
 [Playwright 脚本](../tests/browser.mjs) 在回环地址临时启动 Vite 预览，关闭服务工作线程，拦截并记录跨源请求。遇到外部请求、`console.error` 或 `pageerror` 即判失败。优先使用 `CHROME_PATH` 指定的浏览器，其次检查 Playwright Chromium，最后使用系统 Chrome。缺少浏览器时可在联网环境运行 `npx playwright install chromium`。依赖和浏览器缓存不随仓库分发。
+
+### 网页名称与主屏幕图标
+
+核对构建后的页面标题、应用名、苹果主屏幕名称及三个相对路径链接。逐字节比对 `public/` 与 `dist/` 内的[矢量图标](../public/icon.svg)、[苹果主屏幕图标](../public/apple-touch-icon.png)、[192 像素图标](../public/icon-192.png)、[512 像素图标](../public/icon-512.png)及[清单](../public/manifest.webmanifest)。三张 PNG 的宽高分别为 180、192、512 像素，逐张查看了描边、比例和边缘。清单的名称与短名称均为「守卫小萝卜」，指定独立窗口和横屏。尚未在实体设备上安装主屏幕快捷方式。
 
 ## 行为测试
 
@@ -74,14 +78,15 @@
 
 | 文件 | 字节 | 内容 |
 | --- | ---: | --- |
-| `game.js` | 87,590 | 共享游戏核心、Canvas 绘制与微信平台接入 |
+| `game.js` | 87,592 | 共享游戏核心、Canvas 绘制与微信平台接入 |
 | `game.json` | 65 | 横屏、隐藏状态栏 |
-| `project.config.json` | 173 | 游客标识 `touristappid`、`isGameTourist`、小游戏类型和项目名 |
-| 合计 | 87,828 | 三个文件 |
+| `project.config.json` | 176 | 游客标识 `touristappid`、`isGameTourist`、小游戏类型和项目名「守卫小萝卜」 |
+| 合计 | 87,833 | 三个文件 |
 
-[新增 14 项测试](../tests/minigame.test.ts)在 Node.js 中运行，未连接微信客户端。
+[新增 15 项测试](../tests/minigame.test.ts)在 Node.js 中运行，未连接微信客户端。
 
 - 严格模拟的 2D 上下文不提供 `Path2D`、`roundRect` 或 `ellipse`。绘制全部 16 关地形、角色、装扮、图标与弹道，检查保存和恢复配对、坐标有限、相对指令、连续参数、闭合、曲线反射与指数写法。
+- 另一组画布提供只接受半径序列的 `roundRect`，断言四角等圆时传入单元素数组。
 - 对 844×390、568×320、932×430、1024×768、667×375 五组安全区与胶囊尺寸，检查首页、弹窗、选关、战斗、失败结算的按钮边界和相交情况，验证像素比上限为 3。另遍历 12×7 格上的五、六、七塔轮盘及升级售卖布局。
 - 模拟触摸开始、移动、结束和取消，检查旋转后坐标、图鉴全部 31 个条目、试玩试穿、暂停建塔买卖、按住预览、集火切换、隐藏塔、点醒、萝卜弹跳、开波、倍速、冰冻、护盾、胜负和重开。点醒用例单独设置眩晕状态。1-1 通过触摸布阵逐帧打到金萝卜全清，进入 1-2 后空防失败。
 - 检查同步读写、损坏存档、存储异常、重建实例后恢复进度和偏好，以及窗口接口降级。模拟缺失或抛错的音频接口及仅支持缓冲区播放的上下文，验证前后台和音频中断交错时的静音状态。
@@ -105,81 +110,39 @@
 
 ## 微信开发者工具实测记录
 
-**服务端口已开启，小游戏启动未能验证。** 本机使用 macOS 稳定版 `1.06.2504060`。没有取得可供检查的游戏画面，未生成 `wx-ide-*.png`。上方 13 张截图均来自 Chrome 模拟 wx 环境。
+在 macOS 微信开发者工具稳定版 `1.06.2504060` 的 iPhone 12/13 (Pro) 横屏模拟器中实测，基础库为 `3.18.3` 灰度版。下表 18 张 `wx-ide-*.png` 均截自该工具，保留模拟器刘海、胶囊和底部手势条。逐张检查画面边界、文字、按键与隐私，未包含工具栏、账户信息或桌面。上节 13 张带「模拟 wx 环境」标牌的截图来自 Chrome。
 
-### 服务端口与首次导入
+### 导入与修复
 
-前次在 CLI 的 `Enable IDE Service` 提示中两次确认开启均收到 `wait IDE port timeout`。本次在开发者工具的「设置 → 安全设置」中手动开启「服务端口」，确认状态为 `Enabled`，官方 CLI 可以连接。
+1. 公开配置保留 `compileType: "game"`、`appid: "touristappid"` 和 `isGameTourist: true`。本机曾拒绝游客标识并查找小程序的 `app.json`。游客模式在此版本上仍未验证通过。
+2. 在仓库外复制离线包，仅在副本移除游客配置。选择「小游戏 → 导入项目 → 不使用云服务 → 测试号」，确认工具显示小游戏模式和测试号。预览前再次比对两个项目的标识，确认小游戏测试号与已有小程序不同。
+3. 首次测试号编译后，画布调用 `roundRect` 时抛出 `The provided value cannot be converted to a sequence.`，导致启动黑屏。将[共享绘制代码](../src/game/render/ink.ts)的半径参数改为 `[r]`，保留缺少接口时的圆弧回退，补充单元测试，重新构建后首屏正常。
+4. 修复后普通编译显示 0 个问题、0 个错误。未见 `Change AppID failed`、找不到 `app.json`、未捕获异常或未处理的 Promise 拒绝。控制台有三项提示，涉及 SharedArrayBuffer、灰度基础库和系统信息接口。网络面板显示工具加载运行环境和本地脚本，并有框架发起的 `SdkReport`，未见游戏代码主动向外部发起请求。
 
-最初的项目已声明 `"compileType": "game"` 和 `"appid": "touristappid"`。通过 CLI 打开后，工具显示 `Mini Program Mode`，模拟器查找小程序的 `app.json`。在项目管理器选择「小游戏 → 导入」，指向 `minigame/` 并选择「不使用云服务」，表单返回以下提示。
+### 实测方法与截图
 
-```text
-touristappid is Mini Program AppID, please enter Mini Game AppID
-```
+在开发者工具模拟器中直接点按打开图鉴，检查炮塔翻页和怪物末页。官方 CLI 的 `auto` 能连接，但自动化客户端读取系统信息、截图和存储时均超时，窗口坐标点按也有只移动指针的情况。其余菜单和战斗在仓库外的副本中，用临时脚本按画面坐标依次调用游戏注册的触摸开始、移动、结束回调。使用开发者工具的画布、计时和微信存储，未写入测试进度、金币、生命或结算结果。此方法覆盖了坐标换算和回调后的交互逻辑，原生触摸事件的投递仍需真机验证。
 
-另用仓库外的副本只保留 `game.js`、`game.json`，在导入表单填写 `touristappid` 时工具提示 `No AppID`。未改用测试号或私人 AppID，未切换登录状态，未启用云服务。
+| 开发者工具模拟器截图 | 实测结果 |
+| --- | --- |
+| [首页](screens/wx-ide-home.png) · [重启首页](screens/wx-ide-reload.png) | 真实模拟器胶囊在音频按钮右侧，重启后显示皇冠、金萝卜 1/16 和两个静音标记 |
+| [炮塔](screens/wx-ide-guide.png) · [怪物末页](screens/wx-ide-monsters.png) · [地形与机关](screens/wx-ide-terrain.png) | 炮塔两页、怪物三页、地形机关一页，四位首领和关闭按钮可见 |
+| [田园](screens/wx-ide-levels.png) · [雪原](screens/wx-ide-frost.png) · [海湾](screens/wx-ide-bay.png) · [星空](screens/wx-ide-cosmos.png) | 各主题四张小地图，锁定、试玩状态和通关后重编译的累计奖章 |
+| [衣柜](screens/wx-ide-wardrobe.png) · [试穿皇冠](screens/wx-ide-crown.png) | 五套装扮，试玩模式从红围巾换到星空皇冠 |
+| [轮盘](screens/wx-ide-wheel.png) · [建塔](screens/wx-ide-build.png) · [升级](screens/wx-ide-upgrade.png) · [卖出](screens/wx-ide-sale.png) | 暂停时打开七塔轮盘，建造、升级和卖出太阳花，余额依次为 420、270、95、355 |
+| [集火](screens/wx-ide-focus.png) · [急救](screens/wx-ide-skills.png) · [胜利](screens/wx-ide-victory.png) | 锁定南瓜、切换 2 倍速，重开后使用护盾和冰冻，出现隐藏瓶子炮。1-1 打完 8 波，生命 10/10，获得金萝卜，剩余 5 个道具 |
 
-### 补齐小游戏游客标记后复测
+通关后重新编译，读取微信本地存档并断言首关已获金萝卜、未全清、试玩开启、选中皇冠、音乐与音效均关闭。移除触摸脚本后，再以原导入路径打开交付包，复核重启首页。实测同一目录使用路径别名打开时，开发者工具可能显示另一份空存档，复测应沿用原导入路径。
 
-在[构建源配置](../src/minigame/config/project.config.json)加入 `"isGameTourist": true`，保留小游戏类型和游客标识。构建脚本校验这三个字段并复制配置到 `minigame/`。在临时副本中分别删除 `compileType`、`appid`、`isGameTourist`，三次构建都按预期停止。使用完整配置在仓库根目录重建并针对交付目录复测。
+### 手机预览
 
-```sh
-npm run build:minigame
-cli=/Applications/wechatwebdevtools.app/Contents/MacOS/cli
-"$cli" open --project "$PWD/minigame"
-"$cli" auto --project "$PWD/minigame" --auto-port 9420
-```
+确认预览副本的 `game.js` 和 `game.json` 与构建产物逐字节一致。官方 CLI 返回 `✔ auto-preview` 和 `✔ preview`，预览包显示 88,209 字节。备用二维码和带图标的预览卡片仅保存在仓库外。核对二维码区域与原图像素一致，系统二维码识别器可分别解码并得到相同内容。已关闭临时工程并清理副本。
 
-以下依次为 `open` 和 `auto` 的终端输出，去除了终端控制字符。服务端口由本机工具分配。
-
-```text
-- initialize
-
-✔ IDE server has started, listening on http://127.0.0.1:27414
-- preparing
-✔ open
-```
-
-```text
-- initialize
-
-✔ IDE server has started, listening on http://127.0.0.1:27414
-- preparing
-- Fetching AppID (touristappid) permissions
-✔ Using AppID: touristappid
-✔ auto
-```
-
-补标记后第一次在工具内检查时仍看到以下错误。仅凭 CLI 返回成功，无法确认小游戏进入了编译或运行阶段。
-
-```text
-Change AppID failed touristappid
-Error: tourist appid
-Error: app.json: app.json is not found in the project root directory
-```
-
-随后重试自动化时，前一次连接短暂占用了 `9420`，工具提示 `Port 9420 is in use (code 10)`。待端口释放后再对本项目运行 `auto` 并指定 `--trust-project`，输出与上方 `auto` 相同。使用 `miniprogram-automator` 0.13.0 连接后，分别为 `systemInfo()` 和 `screenshot()` 设置 7 秒和 12 秒的本地超时，两次探测脚本均输出以下内容。
-
-```text
-Connected to CLI automation
-Automator connection timed out
-```
-
-再次读取开发者工具窗口时，界面自动化返回 `Computer Use server error -10005: cgWindowNotFound`。无法核对最后一次启动后的窗口状态，也无法确定问题是否与登录状态有关。复测仅覆盖此版本和此机器。两次构建的游戏脚本、横屏配置与原版本一致，只有项目配置新增了游客标记。文首的单元测试、网页和模拟 wx 测试均已重新运行。
-
-### 独立小游戏测试号与手机预览
-
-另一次复测使用仓库外的临时副本，保留仓库中的游客配置。官方 CLI 确认工具处于登录状态，可以打开和关闭该副本。通过应用路径和应用标识连接开发者工具时，界面自动化均返回 `Computer Use server error -10005: cgWindowNotFound`，未能操作「小游戏 → 导入 → 测试号」。
-
-临时副本的 `compileType` 为 `game`，但仍使用 `touristappid`。没有取得可与其他项目比对的测试号，无法确认账号隔离，也未进入测试号编译或运行验收。因此未执行 `auto-preview` 和 `preview`，没有向手机推送预览，也没有生成备用二维码。临时项目已关闭，副本已清理。
-
-### 待实测
-
-取得独立小游戏测试号并核对项目类型和账号隔离后，先检查编译与运行日志、未处理的异常和外部请求，再检查首页和右上角实际胶囊，验证主题切换、选关、装扮和三类图鉴翻页。进入战斗后检查触控建塔、升级、售卖、集火、技能、倍速、暂停与波次推进。通关后记录奖章、试玩开关、装扮和音频偏好，重新编译并逐项比对。工具内验收通过后再进行手机预览。微信真机、不同基础库、真实触控延迟、音频听感及帧率仍未验证。未上传或发布线上小游戏。
+自动预览命令成功仅表明工具已受理。未确认手机微信收件、扫码和实际启动。测试号在微信列表中的名称和头像由平台管理，本地 `projectname`、网页清单和图标无法修改。未执行版本上传、提审或发布。
 
 ## 验证边界
 
 - 全部 16 关的无急救满血全清和空防结果来自引擎仿真。浏览器完整打通 1-1、1-3、4-4，另验证 1-1 失败、2-4 与 3-4 首领波及部分关卡开局。未逐关进行真人难度评估。
-- 手机为 Chrome 模拟，未验证实体手机、Safari、Firefox 或长时间运行帧率。竖屏棋盘和轮盘较小，建议横屏。
+- 网页移动视口由 Chrome 模拟，小游戏另有微信开发者工具模拟器实测。尚未覆盖微信真机触控与帧率、其他基础库、Safari 和 Firefox。竖屏棋盘和轮盘较小，建议横屏。
 - 音频测了开关、存档和运行时异常，未通过扬声器或耳机评估音量、听感与延迟。
 - 网页版离线游玩需本机已有构建文件和静态服务器。存档按浏览器和站点隔离，无云同步。

@@ -112,6 +112,15 @@ it('无高级路径接口时绘制所有地形、角色、主题、图标和弹�
   expect(c.depth).toBe(0)
   expect(c.paths).toBeGreaterThan(10000)
 })
+it('微信画布只接受半径序列时，圆角矩形仍可绘制', () => {
+  const { ctx } = context()
+  const roundRect = vi.fn((_x, _y, _width, _height, radii) => {
+    if (!Array.isArray(radii)) throw new TypeError('Expected a sequence of radii')
+  })
+  const pen = new Pen(Object.assign(Object.create(ctx), { roundRect }))
+  pen.rect(1, 2, 50, 20, 7, '#fff')
+  expect(roundRect).toHaveBeenCalledWith(1, 2, 50, 20, [7])
+})
 it('相对指令、隐式重复、闭合回到起点、指数和曲线控制点反射', () => {
   const { ctx } = context(),
     p = new Pen(ctx)

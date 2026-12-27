@@ -1,0 +1,15 @@
+{
+  "name": "守卫小萝卜",
+  "short_name": "守卫小萝卜",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#91dcff",
+  "theme_color": "#91dcff",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

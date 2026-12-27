@@ -173,7 +173,8 @@ export class Pen {
   rect(x: number, y: number, a: number, b: number, r: number, fill: Paint, line?: Paint, w = 3) {
     const c = this.c
     c.beginPath()
-    if (typeof c.roundRect === 'function') c.roundRect(x, y, a, b, r)
+    // 微信开发者工具的部分画布只接受半径序列，单元素数组表示四角等圆。
+    if (typeof c.roundRect === 'function') c.roundRect(x, y, a, b, [r])
     else {
       const u = x + a,
         v = y + b

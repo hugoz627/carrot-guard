@@ -2,7 +2,7 @@
   "appid": "touristappid",
   "isGameTourist": true,
   "compileType": "game",
-  "projectname": "carrot-guard",
+  "projectname": "守卫小萝卜",
   "setting": {
     "es6": false,
     "minified": false

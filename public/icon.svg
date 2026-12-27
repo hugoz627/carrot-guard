@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>守卫小萝卜</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#5ec4fa"/><stop offset=".55" stop-color="#b0f2f4"/><stop offset="1" stop-color="#fff6bd"/>
+    </linearGradient>
+    <linearGradient id="grass" x2="0" y2="1">
+      <stop stop-color="#ecf782"/><stop offset="1" stop-color="#92cc50"/>
+    </linearGradient>
+    <linearGradient id="green" x2=".25" y2="1">
+      <stop stop-color="#e6f651"/><stop offset=".48" stop-color="#91dc37"/><stop offset="1" stop-color="#46ae52"/>
+    </linearGradient>
+    <radialGradient id="orange" cx=".34" cy=".04" r=".96">
+      <stop stop-color="#ffe778"/><stop offset=".52" stop-color="#ffa339"/><stop offset="1" stop-color="#fa5c2a"/>
+    </radialGradient>
+    <linearGradient id="red" x2="0" y2="1">
+      <stop stop-color="#ff7456"/><stop offset="1" stop-color="#e5333e"/>
+    </linearGradient>
+    <g id="leaf" stroke-linecap="round">
+      <path d="M0 0Q-88-40-62-99Q-45-138 0-157Q75-138 61-78Q52-30 0 0Z" fill="url(#green)" stroke="#405633" stroke-width="14"/>
+      <path d="M-2-5Q-20-53 0-115M-9-49L25-83" fill="none" stroke="#518137" stroke-width="12"/>
+      <path d="M-44-84Q-39-106-17-119" fill="none" stroke="#faffac" stroke-width="11"/>
+    </g>
+    <g id="eye">
+      <ellipse rx="18" ry="27" fill="#442732"/>
+      <ellipse cx="-5" cy="-10" rx="7.5" ry="9" fill="#fff"/>
+      <circle cx="6" cy="13" r="4" fill="#995953"/>
+    </g>
+    <path id="shine" d="M0-27Q3-4 22 0Q4 3 0 27Q-3 4-22 0Q-3-4 0-27" fill="#fffff4"/>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <path fill="#fff" opacity=".85" d="M0 206V134Q42 116 56 161Q95 157 107 196ZM512 143V91Q477 78 466 111Q440 105 424 136Z"/>
+  <path fill="#73c67a" d="M0 346Q80 273 226 378Q429 276 512 303V512H0Z"/>
+  <path fill="url(#grass)" d="M0 378Q106 329 236 383Q395 412 512 349V512H0Z"/>
+  <use href="#shine" x="74" y="85"/><use href="#shine" x="454" y="174"/>
+  <use href="#shine" transform="translate(57 281) scale(.65)"/>
+  <ellipse cx="253" cy="451" rx="151" ry="28" fill="#4b6a39" opacity=".27"/>
+  <g stroke="#553833" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M212 393Q144 383 153 435Q159 461 223 432M291 399Q347 372 357 431Q354 463 289 431" fill="#d96c3d"/>
+    <g stroke="none">
+      <use href="#leaf" transform="translate(244 176) rotate(-63) scale(.94)"/>
+      <use href="#leaf" transform="translate(271 179) rotate(64) scale(.96)"/>
+      <use href="#leaf" transform="translate(252 177) rotate(9) scale(.96)"/>
+    </g>
+    <path d="M253 146C401 146 430 256 357 363Q312 434 268 455Q252 463 235 455Q156 417 116 311C78 207 139 146 253 146Z" fill="url(#orange)" stroke-width="16"/>
+    <path d="M145 230Q158 188 212 181" fill="none" stroke="#fff7ba" stroke-width="18"/>
+    <path d="M118 267L144 270M355 224L386 218M226 419L245 417" stroke="#d76127" stroke-width="9"/>
+    <g stroke="none">
+      <ellipse cx="153" cy="304" rx="28" ry="15" fill="#fc7670"/>
+      <ellipse cx="343" cy="304" rx="28" ry="15" fill="#fc7670"/>
+      <use href="#eye" x="187" y="271"/><use href="#eye" x="309" y="271"/>
+    </g>
+    <path d="M223 294Q248 302 273 294Q270 332 248 332Q227 332 223 294Z" fill="#8e3941" stroke-width="9"/>
+    <path d="M234 316Q248 306 262 316Q248 340 234 316" fill="#ff9c98" stroke="none"/>
+    <path d="M335 370Q398 342 451 381L425 392L433 423Q374 419 335 370Z" fill="url(#red)" stroke-width="12"/>
+    <path d="M144 342Q243 385 360 343L341 383Q241 415 158 379Z" fill="url(#red)" stroke-width="12"/>
+    <path d="M321 339L332 358L354 362L338 379L340 400L320 390L299 399L303 377L287 360L310 358Z" fill="#ffe461" stroke="#98432c" stroke-width="8"/>
+    <ellipse cx="135" cy="340" rx="26" ry="43" transform="rotate(-32 135 340)" fill="#ffa438" stroke-width="12"/>
+    <ellipse cx="389" cy="286" rx="28" ry="47" transform="rotate(33 389 286)" fill="#ffb13e" stroke-width="12"/>
+    <path d="M421 224L433 205M437 244L460 236" stroke="#fffcea" stroke-width="11"/>
+  </g>
+</svg>

@@ -1,4 +1,14 @@
 import { defineConfig } from 'vite'
+import project from './src/minigame/config/project.config.json'
+
+// 发布到公开仓库的离线包只允许使用小游戏游客配置。
+if (
+  project.compileType !== 'game' ||
+  project.appid !== 'touristappid' ||
+  project.isGameTourist !== true
+) {
+  throw new Error('Expected a WeChat mini game project in guest mode')
+}
 
 export default defineConfig({
   publicDir: 'src/minigame/config',

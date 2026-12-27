@@ -1,5 +1,6 @@
 {
   "appid": "touristappid",
+  "isGameTourist": true,
   "compileType": "game",
   "projectname": "carrot-guard",
   "setting": {

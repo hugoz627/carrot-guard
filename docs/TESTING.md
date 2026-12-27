@@ -11,7 +11,7 @@
 | `npm test` | 4 个文件，118/118 通过 | 17 项基础行为、39 项扩充行为、16 关各 3 项地图与战斗仿真、14 项跨端与微信模拟测试 |
 | `npm run build` | 通过 | TypeScript 严格检查和 Vite 生产构建，20 个模块，0 错误 |
 | `npm run e2e` | 3/3 视口通过 | 33 张截图，外部请求、控制台错误、页面异常均为 0 |
-| `npm run build:minigame` | 通过 | TypeScript 严格检查、Vite 单脚本构建、游客配置，合计 87,803 字节 |
+| `npm run build:minigame` | 通过 | TypeScript 严格检查、Vite 单脚本构建、游客配置，合计 87,828 字节 |
 | `npm run e2e:minigame` | 模拟 wx 环境通过 | 13 张截图，网络请求、控制台错误、页面异常均为 0 |
 
 [Playwright 脚本](../tests/browser.mjs) 在回环地址临时启动 Vite 预览，关闭服务工作线程，拦截并记录跨源请求。遇到外部请求、`console.error` 或 `pageerror` 即判失败。优先使用 `CHROME_PATH` 指定的浏览器，其次检查 Playwright Chromium，最后使用系统 Chrome。缺少浏览器时可在联网环境运行 `npx playwright install chromium`。依赖和浏览器缓存不随仓库分发。
@@ -76,8 +76,8 @@
 | --- | ---: | --- |
 | `game.js` | 87,590 | 共享游戏核心、Canvas 绘制与微信平台接入 |
 | `game.json` | 65 | 横屏、隐藏状态栏 |
-| `project.config.json` | 148 | 游客标识 `touristappid`、小游戏类型和项目名 |
-| 合计 | 87,803 | 三个文件 |
+| `project.config.json` | 173 | 游客标识 `touristappid`、`isGameTourist`、小游戏类型和项目名 |
+| 合计 | 87,828 | 三个文件 |
 
 [新增 14 项测试](../tests/minigame.test.ts)在 Node.js 中运行，未连接微信客户端。
 
@@ -103,40 +103,73 @@
 
 逐张复查时把装扮入口的皇冠移回按钮内，让背景粒子避开按钮，按语义换行以免图鉴标点或百分号单独成行。四位首领集中在末页，轮盘图标与塔名分开，暂停与重开的触摸范围也做了调整。修订后重新生成并核对了全部 13 张截图。
 
-## 微信开发者工具实测受阻
+## 微信开发者工具实测记录
 
-**实测止于官方 CLI 初始化。** 没有进入小游戏编译、模拟器或调试阶段，无法根据这次尝试判断登录状态、编译结果或运行时异常。未生成 `wx-ide-*.png`，上方 13 张截图均来自 Chrome 模拟 wx 环境。
+**服务端口已开启，小游戏启动未能验证。** 本机使用 macOS 稳定版 `1.06.2504060`。没有取得可供检查的游戏画面，未生成 `wx-ide-*.png`。上方 13 张截图均来自 Chrome 模拟 wx 环境。
 
-首次执行 `cli open --project "$PWD/minigame"` 时，CLI 提示服务端口关闭，当时选择 No 并以状态码 246 退出。随后在仓库根目录通过官方 CLI 复测，使用 `touristappid` 配置，分别执行以下命令。
+### 服务端口与首次导入
+
+前次在 CLI 的 `Enable IDE Service` 提示中两次确认开启均收到 `wait IDE port timeout`。本次在开发者工具的「设置 → 安全设置」中手动开启「服务端口」，确认状态为 `Enabled`，官方 CLI 可以连接。
+
+最初的项目已声明 `"compileType": "game"` 和 `"appid": "touristappid"`。通过 CLI 打开后，工具显示 `Mini Program Mode`，模拟器查找小程序的 `app.json`。在项目管理器选择「小游戏 → 导入」，指向 `minigame/` 并选择「不使用云服务」，表单返回以下提示。
+
+```text
+touristappid is Mini Program AppID, please enter Mini Game AppID
+```
+
+另用仓库外的副本只保留 `game.js`、`game.json`，在导入表单填写 `touristappid` 时工具提示 `No AppID`。未改用测试号或私人 AppID，未切换登录状态，未启用云服务。
+
+### 补齐小游戏游客标记后复测
+
+在[构建源配置](../src/minigame/config/project.config.json)加入 `"isGameTourist": true`，保留小游戏类型和游客标识。构建脚本校验这三个字段并复制配置到 `minigame/`。在临时副本中分别删除 `compileType`、`appid`、`isGameTourist`，三次构建都按预期停止。使用完整配置在仓库根目录重建并针对交付目录复测。
 
 ```sh
+npm run build:minigame
 cli=/Applications/wechatwebdevtools.app/Contents/MacOS/cli
-"$cli" islogin
+"$cli" open --project "$PWD/minigame"
 "$cli" auto --project "$PWD/minigame" --auto-port 9420
 ```
 
-两次都在交互提示中输入 `y`，CLI 回显 Yes，随后等候 IDE 服务端口超时，退出码均为 255。两条命令的输出相同，以下合并展示，隐去了本机配置目录并移除终端重绘控制符。
+以下依次为 `open` 和 `auto` 的终端输出，去除了终端控制字符。服务端口由本机工具分配。
 
 ```text
 - initialize
 
-✖ initialize
-
-[error] IDE service port disabled. To use CLI Call, please enter y to confirm enabling CLI capability, or manually open IDE -> Settings -> Security Settings, and set Service Port On.
-For more details see: https://developers.weixin.qq.com/miniprogram/en/dev/devtools/cli.html
-[error] 工具的服务端口已关闭。要使用命令行调用工具，请在下方输入 y 以确认开启，或手动打开工具 -> 设置 -> 安全设置，将服务端口开启。
-详细信息: https://developers.weixin.qq.com/miniprogram/dev/devtools/cli.html
-
-? Enable IDE Service (y/N) y
-? Enable IDE Service Yes
-✖ reading IDE port file <本机配置目录>/Default/.ide
-
-✖ #initialize-error: wait IDE port timeout
+✔ IDE server has started, listening on http://127.0.0.1:27414
+- preparing
+✔ open
 ```
 
-再次执行 `cli islogin` 仍提示 `IDE service port disabled`，在重复确认提示处结束检查。没有重启开发者工具或关闭其他项目。本地运行 `npm run build:minigame` 重新生成的三个文件与仓库版本逐字节一致，`npm test` 通过 118 项。这两项只验证本地构建与自动化测试。
+```text
+- initialize
 
-后续可在开发者工具的「设置 → 安全设置」核对服务端口和待确认提示。待 CLI 可以连接后，再用游客项目检查首屏与实际胶囊位置、主题和选关、衣柜、三类图鉴翻页、触控建塔和买卖、集火、战斗推进，并在工具内重新编译后检查奖章、试玩模式、装扮和音频偏好。微信真机、不同基础库、真实触控延迟、音频听感及性能仍未验证。未上传或发布线上小游戏。
+✔ IDE server has started, listening on http://127.0.0.1:27414
+- preparing
+- Fetching AppID (touristappid) permissions
+✔ Using AppID: touristappid
+✔ auto
+```
+
+补标记后第一次在工具内检查时仍看到以下错误。仅凭 CLI 返回成功，无法确认小游戏进入了编译或运行阶段。
+
+```text
+Change AppID failed touristappid
+Error: tourist appid
+Error: app.json: app.json is not found in the project root directory
+```
+
+随后重试自动化时，前一次连接短暂占用了 `9420`，工具提示 `Port 9420 is in use (code 10)`。待端口释放后再对本项目运行 `auto` 并指定 `--trust-project`，输出与上方 `auto` 相同。使用 `miniprogram-automator` 0.13.0 连接后，分别为 `systemInfo()` 和 `screenshot()` 设置 7 秒和 12 秒的本地超时，两次探测脚本均输出以下内容。
+
+```text
+Connected to CLI automation
+Automator connection timed out
+```
+
+再次读取开发者工具窗口时，界面自动化返回 `Computer Use server error -10005: cgWindowNotFound`。无法核对最后一次启动后的窗口状态，也无法确定问题是否与登录状态有关。复测仅覆盖此版本和此机器。两次构建的游戏脚本、横屏配置与原版本一致，只有项目配置新增了游客标记。文首的单元测试、网页和模拟 wx 测试均已重新运行。
+
+### 待实测
+
+待能以游客标识进入「小游戏模式」后，先检查编译与运行日志、首页和右上角实际胶囊，再验证主题切换、选关、装扮和三类图鉴翻页。进入战斗后检查触控建塔、升级、售卖、集火与波次推进。通关后记录奖章、试玩开关、装扮和音频偏好，重新编译并逐项比对。微信真机、不同基础库、真实触控延迟、音频听感及性能仍未验证。未上传或发布线上小游戏。
 
 ## 验证边界
 

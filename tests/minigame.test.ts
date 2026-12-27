@@ -1,10 +1,18 @@
+import {
+  gridWidth,
+  gridHeight,
+  boardWidth,
+  boardHeight,
+  boardTop,
+  battleHeight,
+} from '../src/game/engine/path'
 import { expect, it, vi } from 'vitest'
 import { levels } from '../src/game/data/levels'
 import { towerKinds } from '../src/game/data/units'
 import { Battle } from '../src/game/engine/battle'
 import { outfits, read, wearing, write } from '../src/game/engine/save'
 import { tower } from '../src/game/render/characters'
-import { Field, terrain } from '../src/game/render/field'
+import { battleBackdrop, Field, terrain } from '../src/game/render/field'
 import { entriesFor, portrait } from '../src/game/render/guide'
 import { paths } from '../src/game/render/icons'
 import { Pen } from '../src/game/render/ink'
@@ -97,6 +105,7 @@ it('无高级路径接口时绘制所有地形、角色、主题、图标和弹�
   for (const level of levels) {
     const b = new Battle(level)
     landscape(p, 1200, 800, 50, 50, level.theme)
+    battleBackdrop(p, level.theme, -100, -120, 1710, 820)
     terrain(p, b)
     const field = new Field()
     for (const kind of towerKinds) {
@@ -187,6 +196,12 @@ const devices = [
   device(932, 430, 59, 0, 21, 103, 37),
   device(1024, 768, 0, 24, 20, 90, 36),
   device(667, 375, 0, 0, 0, 112, 42),
+  device(1280, 720, 0, 0, 0, 88, 32),
+  device(390, 844, 0, 47, 34, 88, 32),
+  {
+    info: device(844, 390, 47, 0, 21, 88, 32).info,
+    menu: { left: 746, right: 834, top: 12, bottom: 44 },
+  },
 ]
 function runtime(device = devices[0], store = new Map<string, string>(), extra: Partial<WeChat> = {}) {
   type Event = { touches: Touch[]; changedTouches: Touch[] }
@@ -240,7 +255,7 @@ function runtime(device = devices[0], store = new Map<string, string>(), extra: 
     return h
   }
   const press = (...ids: string[]) => ids.forEach((id) => tap(hit(id)))
-  const cell = (x: number, y: number) => tap({ x: 50 + x * 100, y: 150 + y * 100 })
+  const cell = (x: number, y: number) => tap({ x: 50 + x * 100, y: boardTop + 50 + y * 100 })
   return {
     game,
     canvases,
@@ -265,7 +280,78 @@ function disjoint(hits: Hit[]) {
         throw Error('Overlapping buttons ' + a.id + ' ' + b.id)
     }
 }
-it.each(devices)('横屏 $info.windowWidth 交互按钮均在安全区且避开胶囊', (device) => {
+it('战斗舞台由 16×7 格、顶部操作区和底部提示条组成', () => {
+  expect([gridWidth, gridHeight]).toEqual([16, 7])
+  expect([boardWidth, boardHeight, boardTop, battleHeight]).toEqual([1600, 700, 86, 824])
+})
+it.each(devices)('窗口 $info.windowWidth 的顶栏、首行、四角格和边界触摸', (device) => {
+  const { game, press, cell, tap } = runtime(device)
+  press('levels', 'level-0', 'pause')
+  const v = game.view,
+    cap = device.menu
+  expect(v.width).toBe(boardWidth)
+  expect(v.height).toBe(battleHeight)
+  if (v.w === 844) {
+    expect(v.scale).toBeGreaterThanOrEqual(0.435)
+    expect(v.scale * boardWidth).toBeGreaterThanOrEqual(700)
+    expect(v.x + v.hudRight * v.scale).toBeCloseTo(cap.left - 8)
+  }
+  expect(v.y + boardTop * v.scale).toBeGreaterThanOrEqual(cap.bottom + 4 - 1e-6)
+  expect(v.y + battleHeight * v.scale).toBeLessThanOrEqual(v.h + 1e-6)
+  expect(game.hits).toHaveLength(7)
+  for (const h of game.hits) {
+    expect(h.y - h.h / 2).toBeGreaterThanOrEqual(0)
+    expect(h.y + h.h / 2).toBeLessThanOrEqual(boardTop)
+    expect(h.x + h.w / 2).toBeLessThanOrEqual(v.hudRight)
+  }
+  // 左上角原有树，单独在命中测试里腾出四角后走完整触摸流程。
+  game.battle!.props = []
+  for (const x of [0, gridWidth - 1])
+    for (const y of [0, gridHeight - 1]) {
+      cell(x, y)
+      expect(game.selected?.x === x && game.selected?.y === y).toBe(true)
+      press('build-bottle')
+      expect(game.battle!.towerAt(x, y)?.kind).toBe('bottle')
+      cell(x, y)
+      press('sell')
+    }
+  for (const point of [
+    { x: -1, y: boardTop + 20 },
+    { x: boardWidth + 1, y: boardTop + 20 },
+    { x: 100, y: boardTop + boardHeight + 1 },
+  ]) {
+    tap(point)
+    expect(game.selected).toBeNull()
+  }
+})
+it('四个主题全部 16 张缩略图按完整战盘等比绘制，最右一列可见', () => {
+  const { press } = runtime()
+  press('levels')
+  const group = vi.spyOn(Pen.prototype, 'group'),
+    rect = vi.spyOn(Pen.prototype, 'rect')
+  try {
+    for (const theme of ['garden', 'frost', 'bay', 'cosmos']) {
+      group.mockClear()
+      rect.mockClear()
+      press(theme)
+      const maps = group.mock.calls.filter(([, , s]) => s === 280 / boardWidth)
+      expect(maps).toHaveLength(4)
+      for (const [left, top, scale] of maps) {
+        const frame = rect.mock.calls.find(([x, y, w]) => x === left && y === top && w === 280)
+        expect(frame?.[3]).toBe(boardHeight * scale)
+        expect(gridWidth * 100 * scale).toBe(280)
+      }
+      const lastColumn = group.mock.calls.filter(
+        ([x, y, s]) => x === boardWidth - 50 && y % 100 === 50 && s === 1,
+      )
+      expect(lastColumn.length).toBeGreaterThanOrEqual(4 * gridHeight)
+    }
+  } finally {
+    group.mockRestore()
+    rect.mockRestore()
+  }
+})
+it.each(devices)('窗口 $info.windowWidth 交互按钮均在安全区且避开胶囊', (device) => {
   const { game, press, cell, advance } = runtime(device)
   function check() {
     const v = game.view,
@@ -322,8 +408,8 @@ it.each(devices)('横屏 $info.windowWidth 交互按钮均在安全区且避开�
   expect(game.hits.map((h) => h.id)).toEqual(['back', 'restart'])
 })
 it('遍历每个格子的升级、售卖和五至七塔布局，按钮不相交或越过战盘', () => {
-  for (let x = 0; x < 12; x++)
-    for (let y = 0; y < 7; y++)
+  for (let x = 0; x < gridWidth; x++)
+    for (let y = 0; y < gridHeight; y++)
       for (const count of [2, 5, 6, 7]) {
         const w = count === 2 ? 164 : 118,
           h = count === 2 ? 108 : 137
@@ -336,8 +422,8 @@ it('遍历每个格子的升级、售卖和五至七塔布局，按钮不相交�
         }))
         disjoint(hits)
         for (const p of hits) {
-          expect(p.x - w / 2 >= 0 && p.x + w / 2 <= 1200).toBe(true)
-          expect(p.y - h / 2 >= 100 && p.y + h / 2 + 6 <= 800).toBe(true)
+          expect(p.x - w / 2 >= 0 && p.x + w / 2 <= boardWidth).toBe(true)
+          expect(p.y - h / 2 >= boardTop && p.y + h / 2 + 6 <= boardTop + boardHeight).toBe(true)
         }
       }
 })
@@ -414,11 +500,11 @@ it('触摸完整流程：换装、布阵买卖、集火、隐藏塔、急救、�
   press('build-sunflower')
   cell(4, 2)
   press('upgrade')
-  cell(11, 6)
+  cell(gridWidth - 1, gridHeight - 1)
   expect(hit('build-rocket').disabled).toBe(true)
   press('build-rocket')
   expect(b.towers.length).toBe(1)
-  cell(11, 6)
+  cell(gridWidth - 1, gridHeight - 1)
   cell(5, 2)
   expect(b.focus).toBe(b.propAt(5, 2)?.id)
   cell(5, 2)
@@ -466,7 +552,7 @@ it('触摸完整流程：换装、布阵买卖、集火、隐藏塔、急救、�
   for (const [x, y, kind, costs] of [
     [4, 2, 'sunflower', [150, 175, 235]],
     [2, 3, 'rocket', [200, 240]],
-    [8, 3, 'rocket', [200, 240]],
+    [11, 3, 'rocket', [200, 240]],
   ] as const) {
     costs.forEach((cost, i) => {
       until(() => next.coins >= cost)

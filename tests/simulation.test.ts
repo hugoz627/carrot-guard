@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { levels } from '../src/game/data/levels'
+import { gridWidth, gridHeight, key } from '../src/game/engine/path'
 import { Battle } from '../src/game/engine/battle'
 import type { TowerKind } from '../src/game/types'
 
@@ -9,133 +10,135 @@ const plans: Record<string, Order[]> = {
   '1-1': [
     [4, 2, 'sunflower', 3],
     [2, 3, 'rocket', 2],
-    [8, 3, 'rocket', 2],
+    [11, 3, 'rocket', 2],
     [2, 3, 'rocket', 3],
   ],
   '1-2': [
     [3, 2, 'sunflower', 3],
-    [6, 3, 'snowflake', 2],
-    [5, 3, 'rocket', 3],
+    [8, 3, 'snowflake', 2],
+    [6, 3, 'rocket', 3],
     [0, 3, 'rocket', 1],
-    [11, 3, 'star', 2],
-    [5, 2, 'bottle', 3],
+    [13, 2, 'rocket', 2],
+    [6, 2, 'bottle', 3],
   ],
   '1-3': [
     [3, 2, 'sunflower', 3],
-    [6, 2, 'rocket', 3],
-    [5, 2, 'star', 3],
-    [8, 5, 'snowflake', 3],
-    [9, 4, 'rocket', 3],
+    [8, 2, 'rocket', 3],
+    [6, 2, 'star', 3],
+    [11, 5, 'snowflake', 3],
+    [12, 4, 'rocket', 3],
   ],
   '2-1': [
-    [4, 3, 'sunflower', 3],
+    [5, 3, 'sunflower', 3],
     [2, 2, 'rocket', 3],
-    [7, 3, 'star', 3],
-    [8, 4, 'rocket', 3],
-    [5, 2, 'fan', 3],
+    [9, 3, 'star', 3],
+    [11, 4, 'rocket', 3],
+    [6, 2, 'fan', 3],
   ],
   '2-2': [
-    [6, 2, 'sunflower', 3],
-    [5, 4, 'snowflake', 3],
-    [5, 2, 'rocket', 3],
-    [6, 4, 'rocket', 3],
-    [7, 4, 'star', 3],
-    [9, 3, 'rocket', 3],
+    [7, 2, 'sunflower', 3],
+    [6, 4, 'snowflake', 3],
+    [6, 2, 'rocket', 3],
+    [7, 4, 'rocket', 3],
+    [9, 4, 'star', 3],
+    [12, 3, 'rocket', 3],
     [3, 2, 'rocket', 3],
   ],
   '2-3': [
-    [4, 3, 'sunflower', 3],
-    [4, 1, 'rocket', 3],
-    [5, 4, 'star', 3],
-    [6, 2, 'snowflake', 3],
-    [7, 2, 'rocket', 3],
-    [5, 5, 'star', 3],
+    [5, 3, 'sunflower', 3],
+    [5, 1, 'rocket', 3],
+    [6, 4, 'star', 3],
+    [8, 2, 'snowflake', 3],
+    [9, 2, 'rocket', 3],
+    [6, 5, 'star', 3],
+    [11, 3, 'rocket', 2],
   ],
   '1-4': [
     [3, 3, 'lightning', 3],
-    [7, 3, 'rocket', 3],
+    [9, 3, 'rocket', 3],
     [4, 2, 'poison', 3],
     [1, 2, 'rocket', 3],
-    [9, 4, 'lightning', 3],
-    [6, 3, 'slime', 3],
+    [12, 4, 'lightning', 3],
+    [8, 3, 'slime', 3],
   ],
   '2-4': [
     [4, 3, 'lightning', 3],
-    [7, 4, 'rocket', 3],
+    [9, 4, 'rocket', 3],
     [3, 2, 'star', 3],
-    [6, 3, 'poison', 3],
+    [7, 3, 'poison', 3],
     [4, 2, 'snowflake', 3],
-    [9, 3, 'rocket', 3],
+    [12, 3, 'rocket', 3],
   ],
   '3-1': [
     [4, 3, 'anchor', 3],
-    [8, 2, 'rocket', 3],
+    [11, 2, 'rocket', 3],
     [2, 4, 'magnet', 3],
-    [5, 3, 'rocket', 3],
-    [7, 3, 'snowflake', 3],
-    [8, 3, 'slime', 3],
+    [6, 3, 'rocket', 3],
+    [9, 3, 'snowflake', 3],
+    [11, 3, 'slime', 3],
   ],
   '3-2': [
     [4, 2, 'anchor', 3],
-    [6, 4, 'lightning', 3],
-    [8, 3, 'rocket', 3],
-    [5, 2, 'poison', 3],
-    [5, 4, 'snowflake', 3],
-    [9, 3, 'rocket', 3],
+    [7, 4, 'lightning', 3],
+    [11, 3, 'rocket', 3],
+    [6, 2, 'poison', 3],
+    [6, 4, 'snowflake', 3],
+    [12, 3, 'rocket', 3],
   ],
   '3-3': [
     [3, 2, 'anchor', 3],
-    [7, 4, 'lightning', 3],
+    [9, 4, 'lightning', 3],
     [3, 4, 'rocket', 3],
-    [5, 4, 'magnet', 3],
-    [6, 4, 'snowflake', 3],
-    [8, 3, 'anchor', 3],
+    [6, 4, 'magnet', 3],
+    [8, 4, 'snowflake', 3],
+    [11, 3, 'anchor', 3],
+    [13, 2, 'star', 3],
   ],
   '3-4': [
     [4, 2, 'anchor', 3],
-    [6, 4, 'lightning', 3],
-    [8, 3, 'rocket', 3],
+    [7, 4, 'lightning', 3],
+    [11, 3, 'rocket', 3],
     [4, 4, 'poison', 3],
-    [6, 3, 'snowflake', 3],
-    [9, 3, 'rocket', 3],
+    [7, 3, 'snowflake', 3],
+    [12, 3, 'rocket', 3],
     [3, 2, 'magnet', 3],
   ],
   '4-1': [
     [4, 3, 'poison', 3],
-    [7, 3, 'rocket', 3],
+    [9, 3, 'rocket', 3],
     [2, 2, 'magnet', 3],
-    [5, 3, 'star', 3],
+    [6, 3, 'star', 3],
     [4, 2, 'sunflower', 3],
-    [9, 2, 'rocket', 3],
+    [12, 2, 'rocket', 3],
   ],
   '4-2': [
     [3, 2, 'anchor', 3],
-    [8, 4, 'lightning', 3],
+    [11, 4, 'lightning', 3],
     [2, 2, 'poison', 3],
-    [6, 4, 'star', 3],
-    [8, 3, 'snowflake', 3],
+    [8, 4, 'star', 3],
+    [11, 3, 'snowflake', 3],
     [3, 3, 'rocket', 3],
-    [9, 3, 'lightning', 3],
+    [12, 3, 'lightning', 3],
   ],
   '4-3': [
-    [3, 3, 'anchor', 3],
-    [8, 3, 'lightning', 3],
-    [3, 4, 'magnet', 3],
-    [3, 2, 'poison', 3],
-    [8, 2, 'snowflake', 3],
-    [10, 4, 'rocket', 3],
-    [7, 4, 'rocket', 3],
-    [2, 3, 'lightning', 3],
+    [4, 3, 'anchor', 3],
+    [10, 3, 'lightning', 3],
+    [4, 4, 'magnet', 3],
+    [4, 2, 'poison', 3],
+    [10, 2, 'snowflake', 3],
+    [14, 4, 'rocket', 3],
+    [9, 4, 'rocket', 3],
+    [11, 3, 'sunflower', 3],
   ],
   '4-4': [
     [3, 2, 'anchor', 3],
-    [8, 2, 'lightning', 3],
-    [9, 4, 'rocket', 3],
-    [6, 3, 'poison', 3],
-    [8, 4, 'snowflake', 3],
-    [3, 3, 'rocket', 3],
-    [5, 5, 'rocket', 3],
-    [9, 2, 'rocket', 3],
+    [11, 2, 'lightning', 3],
+    [12, 4, 'rocket', 3],
+    [10, 3, 'poison', 3],
+    [11, 4, 'snowflake', 3],
+    [10, 4, 'rocket', 3],
+    [6, 5, 'rocket', 3],
+    [12, 2, 'rocket', 3],
     [2, 4, 'lightning', 3],
   ],
 }
@@ -146,20 +149,34 @@ for (const level of levels) {
     expect(new Set(level.availableTowers).size).toBe(level.availableTowers.length)
     expect(level.availableTowers.length).toBeGreaterThanOrEqual(5)
     expect(level.availableTowers.length).toBeLessThanOrEqual(7)
+    const tiles = Object.values(level.tiles ?? {}).flat()
+    expect(game.tiles.size).toBe(tiles.length)
+    for (const [x, y] of tiles) expect(x >= 0 && x < gridWidth && y >= 0 && y < gridHeight).toBe(true)
+    for (const [a, b] of level.portals ?? []) {
+      expect(
+        game.paths.some((path) =>
+          path.some(
+            (p, i) => p.x === a[0] && p.y === a[1] && path[i + 1]?.x === b[0] && path[i + 1]?.y === b[1],
+          ),
+        ),
+      ).toBe(true)
+    }
     for (const [idx, tile] of game.tiles) {
       expect(game.road.has(idx)).toBe(tile !== 'hill')
-      expect(game.propAt(idx % 12, Math.floor(idx / 12))).toBeUndefined()
+      expect(game.propAt(idx % gridWidth, Math.floor(idx / gridWidth))).toBeUndefined()
     }
     for (const p of level.props)
       for (let x = p.x; x < p.x + p.w; x++)
         for (let y = p.y; y < p.y + p.h; y++) {
-          expect(x >= 0 && x < 12 && y >= 0 && y < 7).toBe(true)
-          expect(game.road.has(y * 12 + x), JSON.stringify(p)).toBe(false)
+          expect(x >= 0 && x < gridWidth && y >= 0 && y < gridHeight).toBe(true)
+          expect(game.road.has(key(x, y)), JSON.stringify(p)).toBe(false)
           expect(game.propAt(x, y)).toBe(game.props[level.props.indexOf(p)])
         }
     for (const path of game.paths) {
+      expect(path[0].x).toBe(0)
+      expect(game.end.x).toBe(gridWidth - 1)
       expect(path.at(-1)).toEqual(game.end)
-      for (const { x, y } of path) expect(x >= 0 && x < 12 && y >= 0 && y < 7).toBe(true)
+      for (const { x, y } of path) expect(x >= 0 && x < gridWidth && y >= 0 && y < gridHeight).toBe(true)
     }
   })
   it(level.id + ' 满血通关并清空道具', () => {

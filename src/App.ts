@@ -1,3 +1,11 @@
+import {
+  boardWidth,
+  boardHeight,
+  gridWidth,
+  gridHeight,
+  boardTop,
+  battleHeight,
+} from './game/engine/path'
 import './style.css'
 import { Sound } from './game/audio/sound'
 import { levels, themes } from './game/data/levels'
@@ -6,7 +14,7 @@ import { Battle, refund } from './game/engine/battle'
 import { tapCell, skillState, waveState } from './game/engine/controls'
 import { complete, read, write, wearing, canWear } from './game/engine/save'
 import { carrot } from './game/render/characters'
-import { Field, terrain } from './game/render/field'
+import { battleBackdrop, Field, terrain } from './game/render/field'
 import { Pen } from './game/render/ink'
 import { hero, landscape, logo } from './game/render/landscape'
 import type { Outfit, Point, Theme, TowerKind } from './game/types'
@@ -68,33 +76,42 @@ function layout() {
     h = app.clientHeight
   portrait = w < h * 0.86
   const narrow = portrait && screen !== 'battle'
-  stageWidth = narrow ? 700 : 1200
-  stageHeight = narrow ? (screen === 'selection' ? 1220 : 1100) : game ? (portrait ? 1040 : 856) : 800
-  scale = Math.min(w / stageWidth, h / stageHeight)
-  const x = (w - stageWidth * scale) / 2,
-    y = (h - stageHeight * scale) / 2
+  stageWidth = game ? boardWidth : narrow ? 700 : 1200
+  stageHeight = narrow
+    ? screen === 'selection'
+      ? 1220
+      : 1100
+    : game
+      ? portrait
+        ? 1024
+        : battleHeight
+      : 800
+  // 只在安全区内放战盘，手势区与刘海后方继续绘制主题背景。
+  const css = getComputedStyle(app)
+  const left = game ? parseFloat(css.paddingLeft) : 0,
+    top = game ? parseFloat(css.paddingTop) : 0
+  const usableW = game ? w - left - parseFloat(css.paddingRight) : w,
+    usableH = game ? h - top - parseFloat(css.paddingBottom) : h
+  scale = Math.min(usableW / stageWidth, usableH / stageHeight)
+  const x = left + (usableW - stageWidth * scale) / 2,
+    y = top + (usableH - stageHeight * scale) / 2
   stage.style.cssText = `width:${stageWidth}px;height:${stageHeight}px;transform:translate(${x}px,${y}px) scale(${scale})`
   stage.classList.toggle('portrait', portrait)
   const ratio = Math.min(3, devicePixelRatio)
   const bg = canvas('#scene', w, h, ratio)
   const deco = canvas('#decoration', stageWidth, stageHeight, ratio * scale)
   if (game) {
-    const colors = {
-      garden: ['#5d9f46', '#306348'],
-      frost: ['#80bccf', '#3a7da2'],
-      bay: ['#50d9dd', '#288eb6'],
-      cosmos: ['#56408c', '#262455'],
-    }
-    bg.rect(0, 0, w, h, 0, bg.gradient(0, h, ...colors[theme]))
-    for (let row = 0; row < h + 70; row += 75)
-      for (let col = 0; col < w + 70; col += 75)
-        bg.star(col + (row % 2) * 35, row, 13, '#ffffff17', undefined, 1, 4)
-    stage.style.boxShadow = '0 0 0 6px #583b29,0 0 46px #193e385e'
-    terrain(canvas('#map', 1200, 700, ratio * scale), game)
-    front = canvas('#battle', 1200, 700, ratio * scale)
+    stage.style.setProperty('--board-top', boardTop + 'px')
+    stage.style.setProperty('--board-height', boardHeight + 'px')
+    stage.style.setProperty('--notice-height', battleHeight - boardHeight - boardTop + 'px')
+    const boardY = y + boardTop * scale
+    bg.group(x, boardY, scale, () =>
+      battleBackdrop(bg, theme, -x / scale, -boardY / scale, (w - x) / scale, (h - boardY) / scale),
+    )
+    terrain(canvas('#map', boardWidth, boardHeight, ratio * scale), game)
+    front = canvas('#battle', boardWidth, boardHeight, ratio * scale)
     drawBattle(0)
   } else {
-    stage.style.boxShadow = ''
     bg.group(x, y, scale, () =>
       landscape(
         bg,
@@ -159,7 +176,7 @@ function choose(point: Point | null) {
   const { x, y } = point,
     t = game.towerAt(x, y)
   // 中部采用环形轮盘，靠近边缘时展开为单排，始终避开选中格与状态栏。
-  const wheel = !t && x >= 2 && x <= 9 && y >= 2 && y <= 4
+  const wheel = !t && x >= 2 && x <= gridWidth - 3 && y >= 2 && y <= gridHeight - 3
   menu.classList.toggle('wheel', wheel)
   if (t) {
     const cost = towers[t.kind].cost[t.level]
@@ -205,21 +222,21 @@ function choose(point: Point | null) {
   }
   lastCoins = game.coins
   if (wheel) {
-    menu.style.left = 50 + 100 * x + 'px'
-    menu.style.top = 150 + 100 * y + 'px'
+    menu.style.left = Math.max(260, Math.min(boardWidth - 260, 50 + 100 * x)) + 'px'
+    menu.style.top = boardTop + Math.max(265, Math.min(boardHeight - 265, 50 + 100 * y)) + 'px'
     return
   }
   const width = menu.offsetWidth
-  menu.style.left = Math.min(1188 - width, Math.max(12, 50 + 100 * x - width / 2)) + 'px'
-  menu.style.top = (y >= 3 ? 100 + y * 100 - menu.offsetHeight - 7 : 207 + y * 100) + 'px'
+  menu.style.left = Math.min(boardWidth - 12 - width, Math.max(12, 50 + 100 * x - width / 2)) + 'px'
+  menu.style.top = boardTop + y * 100 + (y >= 3 ? -menu.offsetHeight - 7 : 107) + 'px'
 }
 function tap(e: MouseEvent) {
   const b = game
   if (!b || b.status !== 'playing') return
   const box = get('#battle').getBoundingClientRect()
   const pos = {
-    x: ((e.clientX - box.left) * 12) / box.width - 0.5,
-    y: ((e.clientY - box.top) * 7) / box.height - 0.5,
+    x: ((e.clientX - box.left) * gridWidth) / box.width - 0.5,
+    y: ((e.clientY - box.top) * gridHeight) / box.height - 0.5,
   }
   const hit = tapCell(b, pos, selected)
   if (hit.bounce) field.bounce = 0.49
@@ -325,7 +342,7 @@ function set(selector: string, text: string) {
 }
 function drawBattle(dt: number) {
   const b = game!
-  front.c.clearRect(0, 0, 1200, 700)
+  front.c.clearRect(0, 0, boardWidth, boardHeight)
   const t = selected && b.towerAt(selected.x, selected.y)
   const range = t ? b.range(t, t.kind, t.level) : preview
   field.draw(front, b, selected ? { ...selected, range } : null, dt)

@@ -2,7 +2,7 @@ import { it, expect } from 'vitest'
 import { levels } from '../src/game/data/levels'
 import { towers } from '../src/game/data/units'
 import { Battle, tick } from '../src/game/engine/battle'
-import { expand, position } from '../src/game/engine/path'
+import { gridWidth, expand, position } from '../src/game/engine/path'
 import { complete, read, write } from '../src/game/engine/save'
 import type { Level, PropSpec, TowerKind } from '../src/game/types'
 
@@ -13,7 +13,7 @@ const level: Level = {
   routes: [
     [
       [0, 0],
-      [11, 0],
+      [gridWidth - 1, 0],
     ],
   ],
   waves: [{ group: ['bud'], gap: 1, power: 1 }],
@@ -140,6 +140,7 @@ it('暂停时可建塔、升级、切换集火及出售，但不会推进时间�
 it('余额不足、越界及道路建塔均不扣款', () => {
   const b = new Battle({ ...level, coins: 100 })
   expect(b.build(4, 2, 'rocket')).toBe(false)
+  expect(b.build(gridWidth, 2, 'bottle')).toBe(false)
   expect(b.build(-1, 2, 'bottle')).toBe(false)
   expect(b.build(1, 0, 'bottle')).toBe(false)
   expect(b.coins).toBe(100)
@@ -160,7 +161,7 @@ it('分裂怪被击倒后，两只小果冻继续沿原路前进', () => {
 it('末波漏怪仍可银萝卜通关，道具未清不发全清奖章', () => {
   const b = new Battle({ ...level, props: [item(2, 2)] })
   b.startWave()
-  b.step(12)
+  b.step(gridWidth)
   expect(b.hp).toBe(9)
   expect(b.result).toEqual({ gold: false, clear: false })
   expect(b.build(1, 1, 'bottle')).toBe(false)
@@ -174,7 +175,7 @@ it('首领登场有提示，抵达终点立即判负', () => {
   b.step(30)
   expect(b.hp).toBe(0)
   expect(b.result).toBeNull()
-  expect(cues).toEqual(['boss', 'warning', 'cast', 'warning', 'cast', 'warning', 'bite', 'lose'])
+  expect(cues).toEqual(['boss', 'warning', 'cast', 'warning', 'cast', 'warning', 'cast', 'bite', 'lose'])
 })
 it('存档独立合并最佳奖章并保留开关，损坏数据安全回退', () => {
   let value = '{'

@@ -1,11 +1,191 @@
 import type { Battle } from '../engine/battle'
-import { center, dist, key } from '../engine/path'
+import { boardWidth, boardHeight, gridWidth, gridHeight, center, dist, key } from '../engine/path'
 import type { GameEvent, Outfit, Point, Prop, Theme } from '../types'
 import { towers } from '../data/units'
 import { ink, Pen, random, tau } from './ink'
 import { anchor, bubble, carrot, leaf, monster, tower } from './characters'
 import { landmark, souvenir } from './landmarks'
 import { flower } from './landscape'
+
+// 以战盘为原点向视口四边延展。只在布局变化时绘制，刘海、手势区和操作栏共用一幅底图。
+export function battleBackdrop(
+  p: Pen,
+  theme: Theme,
+  left: number,
+  top: number,
+  right: number,
+  bottom: number,
+  boardW = boardWidth,
+  boardH = boardHeight,
+) {
+  const rnd = random(812),
+    w = right - left,
+    h = bottom - top
+  const snow = theme === 'frost',
+    night = theme === 'cosmos',
+    bay = theme === 'bay'
+  const colors = {
+    garden: ['#e5f786', '#9ada5c', '#56b564'],
+    frost: ['#87ccee', '#e2fcff', '#99d4f5'],
+    bay: ['#29bdd0', '#7eeadd', '#ffdc89'],
+    cosmos: ['#23235d', '#634198', '#32225e'],
+  }
+  p.rect(left - 2, top - 2, w + 4, h + 4, 0, p.gradient(top, h, ...colors[theme]))
+  const crystal = () => {
+    p.oval(0, 3, 23, 7, '#504b9733')
+    p.path(
+      'M-16 -30 L1 -57 L17 -28 L11 -3 L0 4 L-12 -5Z',
+      night ? '#bb96ff' : '#81cdf9',
+      night ? '#7657ba' : '#559bc6',
+      3,
+    )
+    p.path('M1 -57 L0 -20 L-16 -30Z', '#fffeee')
+    p.path('M0 -20 L17 -28 L11 -3 L0 4Z', night ? '#8c67df' : '#5aafe8')
+    p.path('M1 -57 L17 -28 L0 -20Z', '#91fbff')
+    p.star(-12, -35, 11, '#ffffff', undefined, 1, 4, 0.22)
+  }
+  if (night) {
+    for (let i = 0; i < 24; i++)
+      p.oval(
+        left + rnd() * w,
+        top + rnd() * h,
+        110 + rnd() * 180,
+        18 + rnd() * 52,
+        i % 2 ? '#bc83ff21' : '#739fff24',
+        undefined,
+        1,
+        -0.36,
+      )
+    for (let i = 0; i < (w * h) / 4700; i++) {
+      const x = left + rnd() * w,
+        y = top + rnd() * h
+      p.star(x, y, 2 + rnd() * 8, i % 3 ? '#fdfcffbd' : '#ffe791', undefined, 1, 4, 0.28)
+      if (i % 12 === 0) p.group(x, y, 0.65 + rnd(), crystal, rnd() - 0.5)
+    }
+  } else if (bay) {
+    const shore = top + h * 0.43
+    for (let i = 0; i < (w * h) / 8200; i++)
+      p.group(left + rnd() * w, top + rnd() * h * 0.48, 0.5 + rnd(), () =>
+        p.line('M-34 0 Q-22 -8 -9 0 T16 0 M-8 10 H8', '#e1ffff8c', 4),
+      )
+    for (let x = left; x < right + 170; x += 158)
+      p.oval(x, shore + 112, 157, 100 + rnd() * 69, '#ffdf91', '#fffdeb', 10)
+    p.rect(
+      left - 2,
+      shore + 110,
+      w + 4,
+      bottom - shore,
+      0,
+      p.gradient(shore + 110, bottom - shore - 110, '#ffdf91', '#ffce74'),
+    )
+    for (let i = 0; i < (w * h) / 6700; i++) {
+      const x = left + rnd() * w,
+        y = shore + 88 + rnd() * (bottom - shore - 84)
+      p.oval(x, y, 3 + rnd() * 7, 3, '#c5803b73')
+      if (i % 5 === 0)
+        p.group(
+          x,
+          y,
+          0.75 + rnd() * 0.7,
+          () => {
+            if (i % 10) {
+              p.star(0, 0, 21, '#ff916a', '#c56942', 3, 5, 0.52)
+              p.oval(-3, -3, 4, 4, '#ffdaa0')
+            } else {
+              p.path(
+                'M-6 12 Q-28 -2 -13 -10 Q-7 -20 0 -14 Q11 -19 15 -8 Q27 0 6 12Z',
+                '#fff1d7',
+                '#c38052',
+                2.5,
+              )
+              p.line('M-10 -5 L-3 6 M0 -9 V5 M10 -5 L3 6', '#efaf83', 3)
+            }
+          },
+          rnd() * 1.6 - 0.8,
+        )
+    }
+  } else {
+    for (let i = 0; i < 4; i++) {
+      const y = top + h * (0.16 + 0.27 * i)
+      for (let x = left; x < right + 300; x += 245)
+        p.oval(
+          x,
+          y + 102,
+          345,
+          118 + rnd() * 73,
+          snow
+            ? ['#b9e2fa', '#e4f8ff', '#c3e8fa', '#f3fcff'][i]
+            : ['#a2dc56', '#84ce59', '#72c863', '#56b769'][i],
+        )
+    }
+    if (snow) {
+      for (let row = 0; row < 2; row++)
+        for (let x = left + 30; x < right + 40; x += 65 + rnd() * 100)
+          p.group(x, top + h * (row ? 0.93 : 0.19) + rnd() * 62, (row ? 1 : 0.58) + rnd() * 0.46, () => {
+            p.oval(0, 0, 46, 10, '#5698c03b')
+            p.rect(-8, -32, 16, 32, 5, '#a47652', '#805945', 3)
+            for (let i = 0; i < 3; i++)
+              p.group(0, -22 - i * 32, 1 - i * 0.19, () => {
+                p.path('M-44 0 L0 -69 L44 0 Q0 27 -44 0Z', '#70adca', '#4885a5', 3)
+                p.path(
+                  'M-43 -4 L0 -70 L43 -4 Q34 7 23 -4 Q9 15 -6 0 Q-16 10 -26 -7 Q-35 1 -43 -4',
+                  '#f7ffff',
+                )
+              })
+          })
+      for (let x = left + 22; x < right; x += 113 + rnd() * 111)
+        p.group(x, top + h * (0.28 + rnd() * 0.7), 0.63 + rnd(), crystal, rnd() * 0.5 - 0.25)
+    } else {
+      const fence = top + h * 0.28
+      for (const offset of [-25, 8])
+        p.rect(left - 3, fence + offset, w + 6, 16, 4, '#ecb363', '#ab693e', 3)
+      for (let x = left + 26; x < right + 20; x += 70)
+        p.group(
+          x,
+          fence,
+          1,
+          () => {
+            p.path('M-13 38 V-37 L0 -49 L13 -37 V38Z', '#ffda8b', '#a56439', 3)
+            p.line('M-8 -32 V23', '#fff2bb', 4)
+            p.oval(1, -15, 3, 3, '#ae6b41')
+          },
+          rnd() * 0.14 - 0.07,
+        )
+      for (const y of [fence + 49, bottom - 6])
+        for (let x = left + 14; x < right + 70; x += 90 + rnd() * 80) {
+          p.group(x, y + rnd() * 20, 0.72 + rnd() * 0.55, () => {
+            p.path(
+              'M-79 6 Q-87 -37 -44 -33 C-37 -91 30 -82 41 -38 Q85 -39 81 7 Q2 31 -79 6Z',
+              p.gradient(-65, 85, '#b1e34a', '#4eb85c', '#399954'),
+              '#509746',
+              3,
+            )
+            for (let j = 0; j < 6; j++)
+              flower(
+                p,
+                rnd() * 110 - 55,
+                rnd() * 32 - 33,
+                0.41 + rnd() * 0.44,
+                j % 2 ? '#fff4bb' : '#ffae88',
+              )
+          })
+        }
+    }
+    for (let i = 0; i < (w * h) / 6000; i++) {
+      const x = left + rnd() * w,
+        y = top + rnd() * h
+      if (snow) p.star(x, y, 2 + rnd() * 9, '#ffffffc9', undefined, 1, 4, 0.37)
+      else {
+        p.oval(x, y, 6 + rnd() * 28, 4 + rnd() * 12, '#fffaba38', undefined, 1, -0.4)
+        if (i % 4 === 0) flower(p, x, y, 0.4 + rnd() * 0.56, '#fff8df')
+      }
+    }
+  }
+  // 细亮边和有色坡脚勾出可建塔范围，与上下状态条自然衔接。
+  const rim = night ? '#ab95fc' : bay ? '#efad5b' : snow ? '#7cb5d9' : '#6ea345'
+  p.rect(-9, -6, boardW + 18, boardH + 18, 16, '#462b4530')
+  p.rect(-6, -6, boardW + 12, boardH + 12, 11, rim, night ? '#86e1ff' : '#fff3c1', 3)
+}
 
 function entrance(p: Pen, theme: Theme) {
   const snow = theme === 'frost',
@@ -34,9 +214,16 @@ export function terrain(p: Pen, b: Battle) {
     night = b.level.theme === 'cosmos',
     bay = b.level.theme === 'bay',
     rnd = random(46)
-  p.rect(0, 0, 1200, 700, 0, night ? '#3e2e65' : bay ? '#dfa452' : snow ? '#94c5e7' : '#8ac451')
-  for (let y = 0; y < 7; y++)
-    for (let x = 0; x < 12; x++) {
+  p.rect(
+    0,
+    0,
+    boardWidth,
+    boardHeight,
+    0,
+    night ? '#3e2e65' : bay ? '#dfa452' : snow ? '#94c5e7' : '#8ac451',
+  )
+  for (let y = 0; y < gridHeight; y++)
+    for (let x = 0; x < gridWidth; x++) {
       const isDark = (x + y) % 2 === 0
       p.group(50 + x * 100, 50 + y * 100, 1, () => {
         const color = night
@@ -94,8 +281,8 @@ export function terrain(p: Pen, b: Battle) {
     p.group(0, dy, 1, () => paths.forEach((path) => p.line(path, color, w)))
   }
   for (const idx of b.road) {
-    const x = idx % 12,
-      y = Math.floor(idx / 12)
+    const x = idx % gridWidth,
+      y = Math.floor(idx / gridWidth)
     p.group(50 + x * 100, 50 + y * 100, 1, () => {
       if (night) {
         p.rect(-40, -40, 80, 80, 16, p.gradient(-40, 80, '#f0edff', '#c1c7ff'), '#aaa4fc', 3)
@@ -153,7 +340,13 @@ export function terrain(p: Pen, b: Battle) {
         break
       }
     }
-    p.group(50 + (idx % 12) * 100, 50 + Math.floor(idx / 12) * 100, 1, () => landmark(p, tile), angle)
+    p.group(
+      50 + (idx % gridWidth) * 100,
+      50 + Math.floor(idx / gridWidth) * 100,
+      1,
+      () => landmark(p, tile),
+      angle,
+    )
   }
   b.level.portals?.forEach(([[x, y], [u, v]], index) => {
     const len = Math.hypot(u - x, v - y) * 100
@@ -528,7 +721,7 @@ export class Field {
       const y = (e.cue === 'discover' ? 0 : -38) - e.age * 54
       p.label(
         e.text,
-        Math.max(62 - e.x * 100, Math.min(1038 - e.x * 100, 0)),
+        Math.max(62 - e.x * 100, Math.min(boardWidth - 162 - e.x * 100, 0)),
         Math.max(-e.y * 100 - 31, y),
         27,
         e.cue === 'discover' || e.cue === 'heal' ? '#aaff84' : '#ffef54',

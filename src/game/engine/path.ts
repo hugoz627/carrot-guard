@@ -1,6 +1,10 @@
 import type { Cell, Point, Portal, PropSpec } from '../types'
-export const gridWidth = 12,
+export const gridWidth = 16,
   gridHeight = 7
+export const boardWidth = gridWidth * 100,
+  boardHeight = gridHeight * 100,
+  boardTop = 86,
+  battleHeight = boardTop + boardHeight + 38
 export const key = (x: number, y: number) => y * gridWidth + x
 export const center = (p: Point | PropSpec): Point =>
   'w' in p ? { x: p.x + (p.w - 1) / 2, y: p.y + (p.h - 1) / 2 } : p

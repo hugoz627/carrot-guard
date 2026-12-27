@@ -1,3 +1,4 @@
+import { boardWidth, boardHeight } from '../game/engine/path'
 import { levels, themes } from '../game/data/levels'
 import { Battle } from '../game/engine/battle'
 import { canWear, goldCount, outfits, unlocked, wearing, type Save } from '../game/engine/save'
@@ -76,15 +77,18 @@ export function menu(ui: UI, view: Layout, screen: Menu, save: Save, theme: Them
       locked = !unlocked(save, level.id, levels[i - 1]?.id)
     const boss = level.waves.some((w) => w.group.includes('boss'))
     ui.button('level-' + i, x, 434, 307, 366, 'cream', locked, false)
-    p.rect(x - 140, 266, 280, 164, 5, ink, ink, 6)
-    p.group(x - 140, 266, 280 / 1200, () => {
+    const scale = 280 / boardWidth,
+      mapH = boardHeight * scale,
+      mapTop = 348 - mapH / 2
+    p.rect(x - 140, mapTop, 280, mapH, 5, ink, ink, 6)
+    p.group(x - 140, mapTop, scale, () => {
       const b = new Battle(level)
       terrain(p, b)
       b.wave = 1
       new Field(wearing(save)).draw(p, b, null, 0)
     })
     if (locked) {
-      p.rect(x - 140, 266, 280, 164, 2, '#271d388a')
+      p.rect(x - 140, mapTop, 280, mapH, 2, '#271d388a')
       symbol(p, 'lock', x, 346, 70, '#fff3c2')
     }
     p.label(level.id + ' ' + level.name, x, 467, 31, ink)

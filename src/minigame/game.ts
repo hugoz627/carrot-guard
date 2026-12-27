@@ -1,3 +1,4 @@
+import { boardWidth, boardHeight, boardTop } from '../game/engine/path'
 import { Sound } from '../game/audio/sound'
 import { levels, themes } from '../game/data/levels'
 import { Battle } from '../game/engine/battle'
@@ -11,10 +12,10 @@ import {
   type Save,
   type StoragePort,
 } from '../game/engine/save'
-import { Field, terrain } from '../game/render/field'
-import { ink, Pen } from '../game/render/ink'
+import { battleBackdrop, Field, terrain } from '../game/render/field'
+import { Pen } from '../game/render/ink'
 import type { Outfit, Point, Theme, TowerKind } from '../game/types'
-import { boardTop, hud, result, wheel } from './combat'
+import { hud, result, wheel } from './combat'
 import { animate, dialog, dialogBox, menu, pages, type Dialog, type Menu } from './menus'
 import {
   layout,
@@ -35,13 +36,6 @@ function resize(canvas: Surface, view: Layout) {
   p.c.scale(canvas.width / view.w, canvas.height / view.h)
   return p
 }
-const backgrounds = {
-  garden: ['#72b84d', '#306348'],
-  frost: ['#9cdbef', '#3a7da2'],
-  bay: ['#50d9dd', '#288eb6'],
-  cosmos: ['#674997', '#262455'],
-}
-
 export class Game {
   readonly save: Save
   readonly sound: Sound
@@ -146,9 +140,9 @@ export class Game {
       } else if (
         this.battle?.status === 'playing' &&
         pos.x >= 0 &&
-        pos.x < 1200 &&
+        pos.x < boardWidth &&
         pos.y >= boardTop &&
-        pos.y < 800
+        pos.y < boardTop + boardHeight
       ) {
         const tap = tapCell(
           this.battle,
@@ -256,13 +250,17 @@ export class Game {
     const p = resize(this.cache, v),
       ui = new UI(p)
     if (b) {
-      p.rect(0, 0, v.w, v.h, 0, p.gradient(0, v.h, ...backgrounds[this.theme]))
-      for (let row = 0; row < v.h + 40; row += 62)
-        for (let x = 0; x < v.w + 45; x += 62)
-          p.star(x + (row % 124) / 2, row, 10, '#ffffff24', undefined, 1, 4)
-      p.group(v.x, v.y, v.scale, () => {
-        p.rect(0, 0, 1200, 856, 0, ink, ink, 9)
-        p.group(0, boardTop, 1, () => terrain(p, b))
+      const boardY = v.y + boardTop * v.scale
+      p.group(v.x, boardY, v.scale, () => {
+        battleBackdrop(
+          p,
+          this.theme,
+          -v.x / v.scale,
+          -boardY / v.scale,
+          (v.w - v.x) / v.scale,
+          (v.h - boardY) / v.scale,
+        )
+        terrain(p, b)
       })
     } else if (this.screen !== 'battle') {
       const screen = this.screen
@@ -311,7 +309,7 @@ export class Game {
             : 0
         p.group(0, boardTop, 1, () => {
           p.c.beginPath()
-          p.c.rect(0, 0, 1200, 700)
+          p.c.rect(0, 0, boardWidth, boardHeight)
           p.c.clip()
           this.field.draw(p, b, at ? { ...at, range } : null, dt)
         })
@@ -327,7 +325,7 @@ export class Game {
                   : b.level.id === '1-1' && b.wave
                     ? '点怪物或道具集火 · 再点取消'
                     : b.level.hint
-        hud(ui, b, this.field, this.speed, hint)
+        hud(ui, b, this.field, this.speed, hint, v.hudRight)
         if (at) wheel(ui, b, at)
       } else if (this.screen !== 'battle') {
         ui.hits = this.staticHits

@@ -70,7 +70,7 @@ try {
         ctx.fillText = (text, x, y, ...rest) => {
           const pt = ctx.getTransform().transformPoint({ x, y })
           ;(c === screen ? labels : c.labels).set(text, [pt.x / 2, pt.y / 2])
-          if (x === 388 && y === 70) window.coins = Number(text)
+          if (x === 66 && y === 1) window.coins = Number(text)
           draw(text, x, y, ...rest)
         }
         return c
@@ -112,14 +112,15 @@ try {
       }
     }
     function wait(check) {
-      for (let i = 0; i < 2000 && !check(); i++) step()
+      for (let i = 0; i < 2600 && !check(); i++) step()
       if (!check()) throw Error('Timeout at ' + [...labels.keys()].join(' '))
     }
     function board(x, y) {
-      tap(422 + ((x - 600) * 365) / 856, 4 + (y * 365) / 856)
+      const scale = 369 / 824
+      tap(422 + (x - 800) * scale, 44 + (y - 86) * scale)
     }
     function cell(x, y) {
-      board(50 + x * 100, 150 + y * 100)
+      board(50 + x * 100, 136 + y * 100)
     }
     function deploy(plan) {
       for (const [x, y, name, ...costs] of plan) {
@@ -172,7 +173,7 @@ try {
     press('萝卜装扮 · 金萝卜 0/16')
     press('星空皇冠')
     press('1-1 新手菜园')
-    board(1100, 49)
+    board(1300, 41)
     cell(4, 2)
   })
   await shot('wheel')
@@ -184,17 +185,17 @@ try {
   await shot('upgrade')
   await page.evaluate(() => {
     press('升级')
-    cell(11, 6)
+    cell(15, 6)
   })
   await shot('edge')
   await page.evaluate(() => {
-    board(1167, 49)
+    board(1380, 41)
     press('1×')
     step()
     deploy([
       [4, 2, '太阳花', 150, 175, 235],
       [2, 3, '火箭', 200, 240],
-      [8, 3, '火箭', 200, 240],
+      [11, 3, '火箭', 200, 240],
     ])
     wait(() => labels.has('守卫成功！'))
     if (!labels.has('道具全清') || !labels.has('金萝卜')) throw Error('Missing medal')
@@ -214,13 +215,13 @@ try {
     step()
     deploy([
       [3, 2, '船锚', 175, 210, 265],
-      [8, 2, '闪电', 165, 185, 235],
-      [9, 4, '火箭', 200, 240, 310],
-      [6, 3, '毒雾', 130, 160, 215],
-      [8, 4, '冰星', 125, 155, 190],
-      [3, 3, '火箭', 200, 240, 310],
-      [5, 5, '火箭', 200, 240, 310],
-      [9, 2, '火箭', 200, 240],
+      [11, 2, '闪电', 165, 185, 235],
+      [12, 4, '火箭', 200, 240, 310],
+      [10, 3, '毒雾', 130, 160, 215],
+      [11, 4, '冰星', 125, 155, 190],
+      [10, 4, '火箭', 200, 240, 310],
+      [6, 5, '火箭', 200, 240, 310],
+      [12, 2, '火箭', 200, 240],
     ])
     wait(() => labels.has('星盾将启 · 幽灵来袭'))
   })

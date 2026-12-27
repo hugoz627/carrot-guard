@@ -21,10 +21,12 @@ try {
   browser = await chromium.launch(options)
   console.log('Browser', browser.version())
   for (const [width, height] of [
-    [1280, 800],
+    [1280, 720],
     [844, 390],
     [390, 844],
   ]) {
+    const gridWidth = 16,
+      gridHeight = 7
     const touch = width !== 1280
     const page = await browser.newPage({
       viewport: { width, height },
@@ -64,8 +66,8 @@ try {
     const money = async () => Number(await text('#money'))
     const cell = async (x, y) => {
       const box = await page.locator('#battle').boundingBox()
-      const a = box.x + (box.width * (x + 0.5)) / 12,
-        b = box.y + (box.height * (y + 0.5)) / 7
+      const a = box.x + (box.width * (x + 0.5)) / gridWidth,
+        b = box.y + (box.height * (y + 0.5)) / gridHeight
       if (touch) await page.touchscreen.tap(a, b)
       else await page.mouse.click(a, b)
     }
@@ -75,6 +77,29 @@ try {
         if (document.documentElement.scrollWidth > innerWidth) bad.push('overflow')
         const board = document.querySelector('#battle')?.getBoundingClientRect()
         if (board) {
+          const stage = document.querySelector('#stage'),
+            hud = document.querySelector('.hud'),
+            bar = document.querySelector('.notices')
+          if (
+            stage.offsetWidth !== 1600 ||
+            hud.offsetHeight !== 86 ||
+            bar.offsetHeight !== 38 ||
+            Math.abs(board.width / board.height - 16 / 7) > 0.001 ||
+            Math.abs(hud.getBoundingClientRect().bottom - board.top) > 0.6 ||
+            Math.abs(bar.getBoundingClientRect().top - board.bottom) > 0.6
+          )
+            bad.push('battle geometry')
+          if (innerWidth === 844 && board.width < 750) bad.push('undersized board')
+          for (const el of document.querySelectorAll('#menu button')) {
+            const r = el.getBoundingClientRect()
+            if (
+              r.left < board.left ||
+              r.right > board.right ||
+              r.top < board.top ||
+              r.bottom > board.bottom
+            )
+              bad.push('outside board')
+          }
           for (const el of document.querySelectorAll('.hud button,.notices')) {
             const r = el.getBoundingClientRect()
             if (r.top < board.bottom - 0.5 && r.bottom > board.top + 0.5)
@@ -177,6 +202,18 @@ try {
     for (const [i, k] of ['garden', 'frost', 'bay', 'cosmos'].entries()) {
       await click(k)
       assert.equal(await page.locator('[data-map]').count(), 4)
+      assert.ok(
+        await page.locator('[data-map]').evaluateAll((maps) =>
+          maps.every((c) => {
+            const box = c.getBoundingClientRect()
+            return (
+              c.width / c.height === 16 / 7 &&
+              Math.abs(box.width / box.height - 16 / 7) < 0.005 &&
+              c.getContext('2d').getImageData(c.width - 1, c.height - 1, 1, 1).data[3] === 255
+            )
+          }),
+        ),
+      )
       assert.ok(await button('level-' + (i * 4 + 3)).isEnabled())
       if (!touch) await shot('levels-' + k)
       if (width === 390 && k === 'cosmos') await shot('mobile-levels')
@@ -190,10 +227,21 @@ try {
       ['build-bottle', 'build-sunflower', 'build-anchor', 'build-slime', 'build-magnet', 'build-rocket'],
     )
     if (touch) await shot(width === 844 ? 'mobile-landscape' : 'mobile-portrait')
+    else {
+      await page.setViewportSize({ width: 1024, height: 768 })
+      await page.waitForFunction(() => document.querySelector('#scene').width === 1024, undefined, {
+        polling: 20,
+      })
+      await shot('tablet')
+      await page.setViewportSize({ width, height })
+      await page.waitForFunction(() => document.querySelector('#scene').width === 1280, undefined, {
+        polling: 20,
+      })
+    }
     await click('build-anchor')
     await step()
     assert.equal(await money(), 335)
-    await cell(4, 2)
+    await cell(2, 3)
     await click('pause')
     await step()
     await click('start')
@@ -206,7 +254,7 @@ try {
     assert.ok(await button('freeze').isDisabled())
     if (!touch) await shot('bay')
     await step(24)
-    await cell(4, 2)
+    await cell(2, 3)
     assert.match(await button('sell').textContent(), /132/)
     await click('back')
     await click('cosmos')
@@ -217,12 +265,12 @@ try {
     await step(8)
     if (!touch) {
       await shot('portal')
-      await step(92)
-      // 第一个泡泡怪速度 1.05，十秒已穿过星门到达另一侧。
+      await step(101)
+      // 第一个泡泡怪速度 1.05，约十一秒已穿过星门到达另一侧。
       const arrived = await page.locator('#battle').evaluate((c) => {
         const data = c
           .getContext('2d')
-          .getImageData((7 * c.width) / 12, (3 * c.height) / 7, c.width / 12, (2 * c.height) / 7).data
+          .getImageData((9 * c.width) / 16, (3 * c.height) / 7, c.width / 16, (2 * c.height) / 7).data
         return data.filter((v, i) => i % 4 === 3 && v === 255).length
       })
       assert.ok(arrived > 600)
@@ -256,16 +304,22 @@ try {
     for (const [x, y] of [
       [2, 0],
       [3, 2],
-      [8, 4],
-      [11, 6],
+      [11, 4],
+      [gridWidth - 1, gridHeight - 1],
     ]) {
       await cell(x, y)
       const boxes = await page
         .locator('#menu button')
         .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON()))
       assert.equal(boxes.length, 7)
+      const board = await page.locator('#battle').boundingBox()
       for (const [i, r] of boxes.entries()) {
-        assert.ok(r.left >= 0 && r.top >= 93 && r.bottom <= height && r.right <= width)
+        assert.ok(
+          r.left >= board.x &&
+            r.top >= board.y &&
+            r.bottom <= board.y + board.height &&
+            r.right <= board.x + board.width,
+        )
         for (const a of boxes.slice(i + 1))
           assert.ok(a.bottom <= r.top || a.top >= r.bottom || a.left >= r.right || a.right <= r.left)
       }
@@ -280,7 +334,7 @@ try {
     await click('sell')
     await step()
     assert.equal(await money(), 234)
-    await cell(7, 4)
+    await cell(8, 4)
     await cell(5, 2)
     assert.match(await text('#hint'), /已锁定/)
     await step(15)
@@ -300,16 +354,16 @@ try {
     await shot('garden')
     // 依赖正常击杀和拆道具的金币补充火力。
     const invest = async (cost, fn) => {
-      for (let checks = 0; checks < 85 && (await money()) < cost; checks++) await step(6)
+      for (let checks = 0; checks < 160 && (await money()) < cost; checks++) await step(6)
       assert.ok((await money()) >= cost, 'insufficient coins ' + cost)
       await fn()
     }
     await invest(235, () => upgrade(4, 2))
     await invest(200, () => build(2, 3, 'rocket'))
     await invest(240, () => upgrade(2, 3))
-    await invest(200, () => build(8, 3, 'rocket'))
-    await invest(240, () => upgrade(8, 3))
-    for (let i = 0; i < 100 && !(await page.locator('.result').count()); i++) await step(9)
+    await invest(200, () => build(11, 3, 'rocket'))
+    await invest(240, () => upgrade(11, 3))
+    for (let i = 0; i < 150 && !(await page.locator('.result').count()); i++) await step(9)
     assert.match(await text('.result'), /守卫成功/)
     assert.match(await text('.result'), /金萝卜/)
     assert.match(await text('.result'), /道具全清/)
@@ -331,8 +385,8 @@ try {
     await click('frost')
     await click('level-5')
     await click('pause')
-    await build(6, 2, 'sunflower')
-    await upgrade(6, 2)
+    await build(7, 2, 'sunflower')
+    await upgrade(7, 2)
     await click('pause')
     await step()
     await click('start')
@@ -343,7 +397,7 @@ try {
         [1, 5].map((row) => {
           const ctx = c.getContext('2d')
           const data = ctx.getImageData(
-            c.width / 12,
+            c.width / 16,
             (row * c.height) / 7,
             c.width / 5,
             c.height / 7,
@@ -379,16 +433,16 @@ try {
       }
     }
     const waitForBoss = async (name) => {
-      for (let n = 0; n < 260 && !(await text('#boss')); n++) await step(4)
+      for (let n = 0; n < 620 && !(await text('#boss')); n++) await step(4)
       assert.match(await text('#boss'), name)
     }
     await deploy([
       [4, 3, 'lightning', [165, 185, 235]],
-      [7, 4, 'rocket', [200, 240, 310]],
+      [9, 4, 'rocket', [200, 240, 310]],
       [3, 2, null, [0, 180, 220]],
-      [6, 3, 'poison', [130, 160, 215]],
+      [7, 3, 'poison', [130, 160, 215]],
       [4, 2, 'snowflake', [125, 155, 190]],
-      [9, 3, 'rocket', [200, 240, 310]],
+      [12, 3, 'rocket', [200, 240, 310]],
     ])
     await waitForBoss(/霜原巨兽/)
     await step(20)
@@ -400,11 +454,11 @@ try {
     await click('level-11')
     await deploy([
       [4, 2, 'anchor', [175, 210, 265]],
-      [6, 4, 'lightning', [165, 185, 235]],
-      [8, 3, 'rocket', [200, 240, 310]],
+      [7, 4, 'lightning', [165, 185, 235]],
+      [11, 3, 'rocket', [200, 240, 310]],
       [4, 4, 'poison', [130, 160, 215]],
-      [6, 3, 'snowflake', [125, 155, 190]],
-      [9, 3, 'rocket', [200, 240, 310]],
+      [7, 3, 'snowflake', [125, 155, 190]],
+      [12, 3, 'rocket', [200, 240, 310]],
       [3, 2, 'magnet', [115, 145, 195]],
     ])
     await waitForBoss(/章鱼船长/)
@@ -417,16 +471,16 @@ try {
     await build(3, 2, 'sunflower')
     await upgrade(3, 2)
     await invest(235, () => upgrade(3, 2))
-    await invest(200, () => build(6, 2, 'rocket'))
-    await invest(240, () => upgrade(6, 2))
-    await invest(310, () => upgrade(6, 2))
-    await invest(140, () => build(5, 2, 'star'))
-    await invest(180, () => upgrade(5, 2))
-    await invest(220, () => upgrade(5, 2))
-    await invest(125, () => build(8, 5, 'snowflake'))
-    await invest(155, () => upgrade(8, 5))
-    await invest(190, () => upgrade(8, 5))
-    await invest(200, () => build(9, 4, 'rocket'))
+    await invest(200, () => build(8, 2, 'rocket'))
+    await invest(240, () => upgrade(8, 2))
+    await invest(310, () => upgrade(8, 2))
+    await invest(140, () => build(6, 2, 'star'))
+    await invest(180, () => upgrade(6, 2))
+    await invest(220, () => upgrade(6, 2))
+    await invest(125, () => build(11, 5, 'snowflake'))
+    await invest(155, () => upgrade(11, 5))
+    await invest(190, () => upgrade(11, 5))
+    await invest(200, () => build(12, 4, 'rocket'))
     for (let n = 0; n < 200 && !(await text('#banner')); n++) await step(5)
     assert.match(await text('#banner'), /巨兽来袭/)
     assert.ok(await page.locator('#boss b').isVisible())
@@ -455,15 +509,16 @@ try {
     await shot('crossing')
     await click('back')
     await click('level-15')
+    await shot('cosmos')
     await deploy([
       [3, 2, 'anchor', [175, 210, 265]],
-      [8, 2, 'lightning', [165, 185, 235]],
-      [9, 4, 'rocket', [200, 240, 310]],
-      [6, 3, 'poison', [130, 160, 215]],
-      [8, 4, 'snowflake', [125, 155, 190]],
-      [3, 3, 'rocket', [200, 240, 310]],
-      [5, 5, 'rocket', [200, 240, 310]],
-      [9, 2, 'rocket', [200, 240]],
+      [11, 2, 'lightning', [165, 185, 235]],
+      [12, 4, 'rocket', [200, 240, 310]],
+      [10, 3, 'poison', [130, 160, 215]],
+      [11, 4, 'snowflake', [125, 155, 190]],
+      [10, 4, 'rocket', [200, 240, 310]],
+      [6, 5, 'rocket', [200, 240, 310]],
+      [12, 2, 'rocket', [200, 240]],
     ])
     await waitForBoss(/暗影魔像/)
     for (let n = 0; n < 72 && !/星盾/.test(await text('#banner')); n++) await step()
@@ -471,7 +526,7 @@ try {
     await shot('golem-warning')
     await step(10)
     await shot('golem')
-    for (let i = 0; i < 100 && !(await page.locator('.result').count()); i++) await step(6)
+    for (let i = 0; i < 150 && !(await page.locator('.result').count()); i++) await step(6)
     assert.match(await text('.result'), /守卫成功/)
     assert.match(await text('.result'), /金萝卜/)
     assert.match(await text('.result'), /道具全清/)
@@ -489,7 +544,7 @@ try {
   assert.deepEqual(external, [])
   assert.deepEqual(failures, [])
   console.log(
-    'Passed: 3 viewports,',
+    'Passed: 4 viewports,',
     shots.length,
     'screenshots, 0 external requests, 0 console errors, 0 page errors',
   )

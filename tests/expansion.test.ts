@@ -1,6 +1,7 @@
 import { it, expect } from 'vitest'
 import { levels } from '../src/game/data/levels'
 import { enemies, towerKinds, towers } from '../src/game/data/units'
+import { gridWidth, gridHeight } from '../src/game/engine/path'
 import { Battle, tick } from '../src/game/engine/battle'
 import { canWear, read, write, complete, unlocked, goldCount, wearing } from '../src/game/engine/save'
 import type { GameEvent, Level, PropSpec, Species, TowerKind } from '../src/game/types'
@@ -16,7 +17,7 @@ function match(group: Species[], custom: Partial<Level> = {}, gap = 0.1) {
       routes: [
         [
           [0, 0],
-          [11, 0],
+          [gridWidth - 1, 0],
         ],
       ],
       waves: [{ group, gap, power: 1 }],
@@ -131,7 +132,8 @@ it('潜行幽灵即使被集火也躲避单体锁定，周期复现，靠近出�
   expect(ghost.hidden).toBe(false)
   b.step(3)
   expect(ghost.hidden).toBe(true)
-  b.step(1.65)
+  b.step(4.9)
+  expect(ghost.reveal).toBeGreaterThan(0)
   expect(ghost.hidden).toBe(false)
 })
 it.each(['slime', 'magnet', 'snowflake', 'sunflower', 'star', 'lightning', 'poison'] as const)(
@@ -153,7 +155,7 @@ it.each(['slime', 'magnet', 'snowflake', 'sunflower', 'star', 'lightning', 'pois
 it('财宝怪逃脱不扣血也不消耗护盾，击倒有金币雨', () => {
   const { b } = match(['treasure'])
   b.rescue('guard')
-  b.step(6)
+  b.step(8)
   expect(b.protected).toBe(true)
   expect(b.hp).toBe(10)
   expect(b.coins).toBe(6000)
@@ -239,17 +241,17 @@ it.each([
 it('两路分别直接跳到对侧星门，连线下仍然可建塔', () => {
   const level = levels.find((l) => l.id === '4-3')!
   const { b, events } = match(['bud', 'bud'], { routes: level.routes, portals: level.portals })
-  expect(b.free(5, 3)).toBe(true)
-  expect(b.free(4, 1)).toBe(false)
-  b.step(5.3)
+  expect(b.free(7, 3)).toBe(true)
+  expect(b.free(5, 1)).toBe(false)
+  b.step(6.3)
   expect(b.enemies.map((m) => m.y)).toEqual([5, 1])
-  expect(b.enemies[0].x).toBeCloseTo(7.3)
+  expect(b.enemies[0].x).toBeCloseTo(9.3)
   expect(events.filter((e) => e.cue === 'warp')).toHaveLength(4)
 })
 it.each([
-  ['3-1', 4, 2, 'tower'],
-  ['4-1', 4, 2, 'rain'],
-  ['1-4', 4, 3, 'freeze'],
+  ['3-1', 2, 3, 'tower'],
+  ['4-2', 2, 3, 'rain'],
+  ['3-4', 4, 3, 'freeze'],
 ] as const)('盲盒 %s 在不同时间切片下得到同一奖品', (id, x, y, prize) => {
   for (const dt of [0.1, tick]) {
     const { b, events } = match(['bud'], {
@@ -286,9 +288,9 @@ it('全场冰冻持续 3.5 秒，揭露幽灵并冻住后续出场者，暂停�
   expect(b.enemies[0].x).toBeGreaterThan(pos)
 })
 it('护盾只抵消下一次啃咬，可挡住首领的十点伤害', () => {
-  const { b } = match(['boss', 'runner'], {}, 12)
+  const { b } = match(['boss', 'runner'], {}, 16)
   expect(b.rescue('guard')).toBe(true)
-  b.step(17)
+  b.step(23.5)
   expect(b.hp).toBe(10)
   expect(b.protected).toBe(false)
   expect(b.rescue('guard')).toBe(false)
@@ -353,9 +355,9 @@ it('每主题四关，塔池覆盖所有炮塔，不能从菜单以外建造', (
     expect(group).toHaveLength(4)
     for (const l of group) {
       const b = new Battle(l)
-      for (let i = 0; i < 84; i++) {
-        const x = i % 12,
-          y = Math.floor(i / 12)
+      for (let i = 0; i < gridWidth * gridHeight; i++) {
+        const x = i % gridWidth,
+          y = Math.floor(i / gridWidth)
         if (!b.free(x, y)) continue
         for (const k of towerKinds.filter((k) => !l.availableTowers.includes(k)))
           expect(b.build(x, y, k)).toBe(false)

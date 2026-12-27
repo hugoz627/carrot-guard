@@ -1,3 +1,4 @@
+import { boardWidth, boardHeight } from '../game/engine/path'
 import { levels, themes } from '../game/data/levels'
 import { entriesFor, portrait, type Tab } from '../game/render/guide'
 import { Battle } from '../game/engine/battle'
@@ -53,7 +54,7 @@ export function selection(save: Save, theme: Theme) {
        locked = !unlocked(save, id, levels[i - 1]?.id),
        boss = waves.some((w) => w.group.includes('boss'))
      return `<button class="card" data-do="level-${i}" aria-label="${id} ${name}" title="${hint}" ${locked ? 'disabled' : ''}>
- <span class="map"><canvas width="720" height="420" data-map="${i}"></canvas>${locked ? '<span class="lock">' + icon('lock') + '</span>' : ''}</span>
+ <span class="map"><canvas width="${boardWidth / 2}" height="${boardHeight / 2}" data-map="${i}"></canvas>${locked ? '<span class="lock">' + icon('lock') + '</span>' : ''}</span>
  <span class="summary"><strong><em>${id}</em> ${name}</strong>
  <small>${boss ? icon('crown') : icon('flag')}${waves.length} 波${boss ? ' · 首领战' : ''}</small>
  <span class="medals">${m ? `<b>${icon('crown')}${m.gold ? '金' : '银'}萝卜</b><b class="${m.clear ? '' : 'dim'}">${icon('check')}全清</b>` : locked ? '通过前一关解锁' : `<b class="go">${icon('play')}进入关卡</b>`}</span></span></button>`
@@ -65,7 +66,8 @@ export function maps(outfit: Outfit) {
   document.querySelectorAll<HTMLCanvasElement>('[data-map]').forEach((c) => {
     const b = new Battle(levels[Number(c.dataset.map)]),
       p = new Pen(c.getContext('2d')!)
-    p.c.scale(0.6, 0.6)
+    const scale = c.width / boardWidth
+    p.c.scale(scale, scale)
     terrain(p, b)
     b.wave = 1
     new Field(outfit).draw(p, b, null, 0)

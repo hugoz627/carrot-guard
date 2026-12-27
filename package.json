@@ -8,7 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "node tests/browser.mjs"
+    "e2e": "node tests/browser.mjs",
+    "build:minigame": "tsc --noEmit && vite build --config vite.minigame.config.ts",
+    "e2e:minigame": "node tests/minigame.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

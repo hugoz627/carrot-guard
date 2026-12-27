@@ -1,9 +1,9 @@
 import './style.css'
 import { Sound } from './game/audio/sound'
 import { levels, themes } from './game/data/levels'
-import { bosses, towers } from './game/data/units'
+import { bosses, towers, shortNames } from './game/data/units'
 import { Battle, refund } from './game/engine/battle'
-import { dist } from './game/engine/path'
+import { tapCell, skillState, waveState } from './game/engine/controls'
 import { complete, read, write, wearing, canWear } from './game/engine/save'
 import { carrot } from './game/render/characters'
 import { Field, terrain } from './game/render/field'
@@ -37,7 +37,7 @@ const port = {
   setItem: (k: string, v: string) => localStorage.setItem(k, v),
 }
 const save = read(port),
-  sound = new Sound(save)
+  sound = new Sound(save, () => (window.AudioContext ? new AudioContext() : undefined))
 let screen: 'home' | 'selection' | 'battle' = 'home',
   theme: Theme = 'garden',
   portrait = false
@@ -173,19 +173,6 @@ function choose(point: Point | null) {
       button('sell', '售卖', `<span>${icon('sale')}售卖</span><span>${coin}${refund(t)}</span>`, 'sell')
     get<HTMLButtonElement>('[data-do=upgrade]').disabled = !cost || cost > game.coins
   } else {
-    const names: Record<TowerKind, string> = {
-      bottle: '瓶子',
-      slime: '粘液',
-      fan: '风扇',
-      sunflower: '太阳花',
-      snowflake: '冰星',
-      star: '星星',
-      rocket: '火箭',
-      poison: '毒雾',
-      lightning: '闪电',
-      anchor: '船锚',
-      magnet: '磁铁',
-    }
     const pool = game.level.availableTowers
     menu.innerHTML = pool
       .map((kind) => {
@@ -194,7 +181,7 @@ function choose(point: Point | null) {
         return button(
           'build-' + kind,
           v.name,
-          `<canvas width="180" height="180" data-unit="${kind}"></canvas>${names[kind]}<span>${coin}${cost}</span>`,
+          `<canvas width="180" height="180" data-unit="${kind}"></canvas>${shortNames[kind]}<span>${coin}${cost}</span>`,
           'build',
         )
       })
@@ -234,37 +221,11 @@ function tap(e: MouseEvent) {
     x: ((e.clientX - box.left) * 12) / box.width - 0.5,
     y: ((e.clientY - box.top) * 7) / box.height - 0.5,
   }
-  const x = Math.round(pos.x),
-    y = Math.round(pos.y)
-  const tower = b.towerAt(x, y)
-  if (tower && b.wake(tower)) {
-    choose(null)
-    return
-  }
-  const v = b.propAt(x, y) ?? b.enemies.find((m) => dist(m, pos) < (m.species === 'boss' ? 0.61 : 0.43))
-  if (x === b.end.x && y === b.end.y) {
-    field.bounce = 0.49
-    choose(null)
-    sound.cue('pop')
-    return
-  }
-  if (v) {
-    b.lock(v.id)
-    choose(null)
-    sound.cue('pop')
-    if ('species' in v && b.focus !== null) hint('已锁定怪物 · 再点一次取消集火', 1.8)
-    else if (b.focus === null) hint('已取消集火', 1)
-    else if ('kind' in v) hint('已锁定道具 · 再点一次取消集火', 1.8)
-    return
-  }
-  if (!b.towerAt(x, y) && !b.free(x, y)) {
-    choose(null)
-    b.lock(null)
-    hint('')
-    return
-  }
-  choose(selected?.x === x && selected.y === y ? null : { x, y })
-  sound.cue('pop')
+  const hit = tapCell(b, pos, selected)
+  if (hit.bounce) field.bounce = 0.49
+  choose(hit.selected)
+  if (hit.pop) sound.cue('pop')
+  if (hit.hint !== undefined) hint(hit.hint, b.focus === null ? 1 : 1.8)
 }
 function pause() {
   if (!game || game.status !== 'playing') return
@@ -385,35 +346,16 @@ function drawBattle(dt: number) {
   set('#wave', '第 ' + (b.wave || 1) + ' / ' + b.level.waves.length + ' 波')
   get('#progress').style.width = (100 * b.wave) / b.level.waves.length + '%'
   const next = get<HTMLButtonElement>('[data-do=start]')
-  next.disabled = b.countdown < 0 || b.paused || b.status !== 'playing'
-  set(
-    '[data-do=start]',
-    b.status !== 'playing'
-      ? '已结束'
-      : b.paused
-        ? '已暂停'
-        : b.countdown < 0
-          ? '战斗中'
-          : '开波 ' + Math.ceil(b.countdown) + 's',
-  )
+  const wave = waveState(b)
+  next.disabled = wave.disabled
+  set('[data-do=start]', wave.text)
   hintTime -= dt
   for (const k of ['guard', 'freeze'] as const) {
     const btn = get<HTMLButtonElement>('[data-do=' + k + ']')
-    const active = k === 'freeze' ? b.freezeLeft > 0 : b.protected
+    const { active, disabled, text } = skillState(b, k)
     btn.classList.toggle('active', active)
-    btn.disabled = b.paused || active || !!b.cooldowns[k] || (k === 'freeze' && !b.enemies.length)
-    set(
-      '[data-do=' + k + '] span',
-      active
-        ? k === 'freeze'
-          ? b.freezeLeft.toFixed(1) + 's'
-          : '守护中'
-        : b.cooldowns[k]
-          ? Math.ceil(b.cooldowns[k]) + 's'
-          : k === 'freeze'
-            ? '冰冻'
-            : '护盾',
-    )
+    btn.disabled = disabled
+    set('[data-do=' + k + '] span', text)
   }
   const boss = b.enemies.find((m) => m.species === 'boss')
   set(

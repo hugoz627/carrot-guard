@@ -289,7 +289,7 @@ export function logo(p: Pen, x: number, y: number, s: number) {
       p.group(0, 113, 1, () => {
         p.rect(-189, -26, 378, 54, 27, '#4d963e', '#fffef1', 6)
         for (const k of [-1, 1]) p.star(k * 158, 1, 12, '#ffec68')
-        p.c.letterSpacing = '4px'
+        if ('letterSpacing' in p.c) p.c.letterSpacing = '4px'
         p.label('CARROT GUARD', 0, 0, 27, 'white')
       })
     },

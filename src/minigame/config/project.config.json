@@ -1,0 +1,9 @@
+{
+  "appid": "touristappid",
+  "compileType": "game",
+  "projectname": "carrot-guard",
+  "setting": {
+    "es6": false,
+    "minified": false
+  }
+}

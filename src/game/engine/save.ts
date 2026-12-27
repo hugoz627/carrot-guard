@@ -7,7 +7,10 @@ export type Save = {
   legacyFrost: boolean
   outfit: Outfit
 }
-type StoragePort = { getItem(key: string): string | null; setItem(key: string, value: string): void }
+export type StoragePort = {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
 const key = 'carrot-guard.v1'
 export function read(port: StoragePort): Save {
   const save: Save = {
@@ -20,7 +23,8 @@ export function read(port: StoragePort): Save {
   }
   try {
     const data = JSON.parse(port.getItem(key) ?? '{}')
-    if (typeof data.outfit === 'string' && Object.hasOwn(outfits, data.outfit)) save.outfit = data.outfit
+    if (typeof data.outfit === 'string' && Object.prototype.hasOwnProperty.call(outfits, data.outfit))
+      save.outfit = data.outfit
     for (const k of ['music', 'sfx', 'trial'] as const)
       if (typeof data[k] === 'boolean') save[k] = data[k]
     for (const [id, m] of Object.entries(data.medals ?? {}) as [string, Medal][])

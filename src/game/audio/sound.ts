@@ -30,16 +30,50 @@ export class Sound {
   private beat = 0
   private next = 0
   private lastShot = -1
-  constructor(private save: Save) {}
-  unlock() {
-    if (!window.AudioContext) return
-    if (!this.ctx) {
-      this.ctx = new AudioContext()
-      this.music = this.ctx.createGain()
-      this.music.connect(this.ctx.destination)
-      window.setInterval(() => this.schedule(), 60)
+  private master?: GainNode
+  private muted = false
+  private unavailable = false
+  private timer?: ReturnType<typeof setInterval>
+  constructor(
+    private save: Save,
+    private create: () => AudioContext | undefined,
+  ) {}
+  // 部分基础库只实现了 Web Audio 的子集，失败后继续静音游玩。
+  private attempt(run: () => void) {
+    if (this.unavailable) return
+    try {
+      run()
+    } catch {
+      this.unavailable = true
+      clearInterval(this.timer)
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => {})
+  }
+  unlock() {
+    this.attempt(() => {
+      if (!this.ctx) {
+        const ctx = this.create()
+        if (!ctx) {
+          this.unavailable = true
+          return
+        }
+        this.ctx = ctx
+        this.master = ctx.createGain()
+        this.master.connect(ctx.destination)
+        this.music = ctx.createGain()
+        this.music.connect(this.master)
+        this.timer = setInterval(() => this.attempt(() => this.schedule()), 60)
+      }
+      if (!this.muted && this.ctx.state === 'suspended') this.ctx.resume?.()?.catch?.(() => {})
+    })
+  }
+  mute(value: boolean) {
+    this.muted = value
+    this.attempt(() => {
+      if (!this.ctx || !this.master) return
+      this.master.gain.value = value ? 0 : 1
+      if (value) this.ctx.suspend?.()?.catch?.(() => {})
+      else this.ctx.resume?.()?.catch?.(() => {})
+    })
   }
   private play(
     f: number,
@@ -50,8 +84,28 @@ export class Sound {
     bend: number,
     music = false,
   ) {
-    const ctx = this.ctx!,
-      osc = ctx.createOscillator(),
+    const ctx = this.ctx!
+    const output = music ? this.music! : this.master!
+    // 仅提供缓冲区播放的基础库也可按同一频率、滑音和包络实时合成。
+    if (!ctx.createOscillator) {
+      const rate = ctx.sampleRate || 44100
+      const source = ctx.createBufferSource()
+      const buffer = ctx.createBuffer(1, Math.ceil(rate * length), rate)
+      const samples = buffer.getChannelData(0)
+      let phase = 0
+      for (let i = 0; i < samples.length; i++) {
+        const t = i / rate
+        const envelope = t < 0.009 ? t / 0.009 : (length - t) / (length - 0.009)
+        const wave = type === 'triangle' ? (2 / Math.PI) * Math.asin(Math.sin(phase)) : Math.sin(phase)
+        samples[i] = wave * 0.0001 * (volume / 0.0001) ** envelope
+        phase += (2 * Math.PI * f * bend ** (t / length)) / rate
+      }
+      source.buffer = buffer
+      source.connect(output)
+      source.start(when)
+      return
+    }
+    const osc = ctx.createOscillator(),
       gain = ctx.createGain()
     osc.type = type
     osc.frequency.setValueAtTime(f, when)
@@ -60,32 +114,34 @@ export class Sound {
     gain.gain.exponentialRampToValueAtTime(volume, when + 0.009)
     gain.gain.exponentialRampToValueAtTime(0.0001, when + length)
     osc.connect(gain)
-    gain.connect(music ? this.music! : ctx.destination)
+    gain.connect(output)
     osc.start(when)
     osc.stop(when + length + 0.01)
   }
   cue(cue: Cue) {
-    if (!this.ctx || !this.save.sfx) return
+    if (!this.ctx || !this.save.sfx || this.muted) return
     const now = this.ctx.currentTime,
       shot = ['shoot', 'ice', 'boom'].includes(cue)
     if (shot && now - this.lastShot < 0.085) return
     if (shot) this.lastShot = now
     const long = ['win', 'lose', 'boss', 'discover'].includes(cue)
-    effects[cue].forEach((f, i) =>
-      this.play(
-        f,
-        now + i * (long ? 0.12 : 0.048),
-        long ? 0.42 : shot ? 0.13 : 0.2,
-        shot ? 0.037 : 0.064,
-        cue === 'boom' || cue === 'boss' ? 'triangle' : 'sine',
-        cue === 'shoot' ? 0.19 : cue === 'boom' ? 0.4 : 1,
+    this.attempt(() =>
+      effects[cue].forEach((f, i) =>
+        this.play(
+          f,
+          now + i * (long ? 0.12 : 0.048),
+          long ? 0.42 : shot ? 0.13 : 0.2,
+          shot ? 0.037 : 0.064,
+          cue === 'boom' || cue === 'boss' ? 'triangle' : 'sine',
+          cue === 'shoot' ? 0.19 : cue === 'boom' ? 0.4 : 1,
+        ),
       ),
     )
   }
   private schedule() {
     const c = this.ctx!
     this.music!.gain.value = this.save.music ? 1 : 0
-    if (!this.save.music || c.state !== 'running') return
+    if (this.muted || !this.save.music || (c.state && c.state !== 'running')) return
     if (this.next < c.currentTime) this.next = c.currentTime + 0.01
     // 原创八小节旋律，三角波拨弦和轻柔低音错开落点。
     const tune = [

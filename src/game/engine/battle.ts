@@ -63,14 +63,14 @@ export class Battle {
     this.paths = level.routes.map((r) => expand(r, level.portals))
     for (const type of ['hill', 'ice', 'shoal'] as const)
       for (const [x, y] of level.tiles?.[type] ?? []) this.tiles.set(key(x, y), type)
-    this.paths.flat().forEach((p) => this.road.add(key(p.x, p.y)))
+    for (const path of this.paths) for (const p of path) this.road.add(key(p.x, p.y))
     this.props = level.props.map((p) => {
       const hp = 100 * p.w * p.h + (['chest', 'mystery', 'meteor', 'wreck'].includes(p.kind) ? 50 : 0)
       return { ...p, id: this.nextId++, hp, maxHp: hp, flash: 0 }
     })
   }
   get end() {
-    return this.paths[0].at(-1)!
+    return this.paths[0][this.paths[0].length - 1]
   }
   get result(): Medal | null {
     return this.status === 'win' ? { gold: this.hp === 10, clear: !this.props.length } : null

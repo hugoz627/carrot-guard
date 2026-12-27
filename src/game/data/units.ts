@@ -231,3 +231,17 @@ export const bosses: Record<Theme, { name: string; note: string; warning: string
   bay: { name: '章鱼船长', note: '召唤两到三只小海星冲锋。', warning: '海星即将冲锋' },
   cosmos: { name: '暗影魔像', note: '开启星光护盾并召唤两只幽灵。', warning: '星盾将启 · 幽灵来袭' },
 }
+
+export const shortNames: Record<TowerKind, string> = {
+  bottle: '瓶子',
+  slime: '粘液',
+  fan: '风扇',
+  sunflower: '太阳花',
+  snowflake: '冰星',
+  star: '星星',
+  rocket: '火箭',
+  poison: '毒雾',
+  lightning: '闪电',
+  anchor: '船锚',
+  magnet: '磁铁',
+}

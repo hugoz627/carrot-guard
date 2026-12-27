@@ -10,3 +10,5 @@ playwright-report/
 .DS_Store
 .env*
 *.tsbuildinfo
+
+minigame/project.private.config.json

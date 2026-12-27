@@ -105,24 +105,38 @@
 
 ## 微信开发者工具实测受阻
 
-本机在仓库根目录使用游客项目配置尝试打开小游戏。
+**实测止于官方 CLI 初始化。** 没有进入小游戏编译、模拟器或调试阶段，无法根据这次尝试判断登录状态、编译结果或运行时异常。未生成 `wx-ide-*.png`，上方 13 张截图均来自 Chrome 模拟 wx 环境。
+
+首次执行 `cli open --project "$PWD/minigame"` 时，CLI 提示服务端口关闭，当时选择 No 并以状态码 246 退出。随后在仓库根目录通过官方 CLI 复测，使用 `touristappid` 配置，分别执行以下命令。
 
 ```sh
-/Applications/wechatwebdevtools.app/Contents/MacOS/cli open --project "$PWD/minigame"
+cli=/Applications/wechatwebdevtools.app/Contents/MacOS/cli
+"$cli" islogin
+"$cli" auto --project "$PWD/minigame" --auto-port 9420
 ```
 
-CLI 在初始化时提示服务端口关闭。保留原安全设置并选择 No 后退出，退出码为 246。以下为原始输出节选。
+两次都在交互提示中输入 `y`，CLI 回显 Yes，随后等候 IDE 服务端口超时，退出码均为 255。两条命令的输出相同，以下合并展示，隐去了本机配置目录并移除终端重绘控制符。
 
 ```text
 - initialize
+
 ✖ initialize
+
 [error] IDE service port disabled. To use CLI Call, please enter y to confirm enabling CLI capability, or manually open IDE -> Settings -> Security Settings, and set Service Port On.
+For more details see: https://developers.weixin.qq.com/miniprogram/en/dev/devtools/cli.html
 [error] 工具的服务端口已关闭。要使用命令行调用工具，请在下方输入 y 以确认开启，或手动打开工具 -> 设置 -> 安全设置，将服务端口开启。
-? Enable IDE Service No
-[info] 退出
+详细信息: https://developers.weixin.qq.com/miniprogram/dev/devtools/cli.html
+
+? Enable IDE Service (y/N) y
+? Enable IDE Service Yes
+✖ reading IDE port file <本机配置目录>/Default/.ide
+
+✖ #initialize-error: wait IDE port timeout
 ```
 
-未进入开发者工具编译或调试阶段，没有工具内实测截图。后续在工具中导入 `minigame/` 后，仍需核对首屏与真实胶囊位置，切换主题、装扮和音频，实际触控建塔、通关，再重新编译检查本地存档。微信真机、不同基础库、真实触控延迟、音频听感及性能尚未验证。未上传或发布线上小游戏。
+再次执行 `cli islogin` 仍提示 `IDE service port disabled`，在重复确认提示处结束检查。没有重启开发者工具或关闭其他项目。本地运行 `npm run build:minigame` 重新生成的三个文件与仓库版本逐字节一致，`npm test` 通过 118 项。这两项只验证本地构建与自动化测试。
+
+后续可在开发者工具的「设置 → 安全设置」核对服务端口和待确认提示。待 CLI 可以连接后，再用游客项目检查首屏与实际胶囊位置、主题和选关、衣柜、三类图鉴翻页、触控建塔和买卖、集火、战斗推进，并在工具内重新编译后检查奖章、试玩模式、装扮和音频偏好。微信真机、不同基础库、真实触控延迟、音频听感及性能仍未验证。未上传或发布线上小游戏。
 
 ## 验证边界
 
